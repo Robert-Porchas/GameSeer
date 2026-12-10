@@ -17,6 +17,7 @@ public sealed class HotkeyChordTests
         var chord = HotkeyChord.Parse(text);
 
         Assert.Equal(new HotkeyChord(modifiers, virtualKey), chord);
+        Assert.True(chord.IsSupported);
         Assert.Equal(display, chord.ToString());
         Assert.Equal(chord, HotkeyChord.Parse(display));
     }
@@ -38,5 +39,15 @@ public sealed class HotkeyChordTests
     public void RejectsUnsupportedOrMalformedChords(string text, string message)
     {
         Assert.Contains(message, Assert.Throws<TrainerException>(() => HotkeyChord.Parse(text)).Message);
+    }
+
+    [Theory]
+    [InlineData(HotkeyModifiers.None, 0)]
+    [InlineData(HotkeyModifiers.None, '9')]
+    [InlineData(HotkeyModifiers.Alt, 0x7B)]
+    [InlineData((HotkeyModifiers)0x4000, 0x73)]
+    public void RecognizesUnsupportedProgrammaticChords(HotkeyModifiers modifiers, int virtualKey)
+    {
+        Assert.False(new HotkeyChord(modifiers, virtualKey).IsSupported);
     }
 }

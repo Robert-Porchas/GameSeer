@@ -17,6 +17,14 @@ public readonly record struct HotkeyChord(HotkeyModifiers Modifiers, int Virtual
 {
     private const int FirstFunctionKey = 0x70;
     private const int LastFunctionKey = 0x87;
+    private const int ReservedFunctionNumber = 12;
+    private const int ReservedFunctionKey = FirstFunctionKey + ReservedFunctionNumber - 1;
+    private const HotkeyModifiers SupportedModifiers = HotkeyModifiers.Control | HotkeyModifiers.Alt |
+        HotkeyModifiers.Shift | HotkeyModifiers.Windows;
+
+    public bool IsSupported => (Modifiers & ~SupportedModifiers) == 0 &&
+        (VirtualKey is >= FirstFunctionKey and <= LastFunctionKey and not ReservedFunctionKey ||
+         Modifiers != HotkeyModifiers.None && VirtualKey is >= 'A' and <= 'Z' or >= '0' and <= '9');
 
     public static HotkeyChord Parse(string text)
     {
@@ -47,7 +55,7 @@ public readonly record struct HotkeyChord(HotkeyModifiers Modifiers, int Virtual
             int.TryParse(key.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var function) &&
             function <= LastFunctionKey - FirstFunctionKey + 1)
         {
-            if (function == 12)
+            if (function == ReservedFunctionNumber)
                 throw new TrainerException("Windows reserves F12 for the debugger. Choose a different hotkey.");
 
             return new HotkeyChord(modifiers, FirstFunctionKey + function - 1);
