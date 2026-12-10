@@ -12,6 +12,8 @@ public partial class MainWindow : Window
     private HwndSource? _source;
     private WindowsHotkeyService? _hotkeys;
     private MainViewModel? _viewModel;
+    private TrayIcon? _tray;
+    private WindowState _restoreState = WindowState.Normal;
     private bool _closing;
     private bool _readyToClose;
 
@@ -27,6 +29,8 @@ public partial class MainWindow : Window
         _viewModel = new MainViewModel(Dispatcher, _hotkeys, diagnostics);
         DataContext = _viewModel;
         _source.AddHook(HandleMessage);
+        _tray = new TrayIcon(RestoreWindow, _viewModel.RequestDisableAll, Close);
+        _viewModel.NotificationRequested += ShowNotification;
         Loaded += Start;
     }
 
@@ -43,6 +47,31 @@ public partial class MainWindow : Window
             handled = true;
 
         return 0;
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState != WindowState.Minimized)
+            _restoreState = WindowState;
+        else if (_tray is not null && _viewModel?.ShouldMinimizeToTray == true)
+            Hide();
+    }
+
+    private void RestoreWindow()
+    {
+        if (_closing)
+            return;
+
+        Show();
+        WindowState = _restoreState;
+        Activate();
+    }
+
+    private void ShowNotification(string message)
+    {
+        if (!_closing && !IsActive)
+            _tray?.Notify(message);
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -73,6 +102,10 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (_viewModel is not null)
+                _viewModel.NotificationRequested -= ShowNotification;
+
+            _tray?.Dispose();
             _source?.RemoveHook(HandleMessage);
             _readyToClose = true;
             Close();

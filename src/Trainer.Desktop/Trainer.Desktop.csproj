@@ -3,10 +3,13 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
     <ProjectReference Include="../Trainer.Core/Trainer.Core.csproj" />
     <ProjectReference Include="../Trainer.Windows/Trainer.Windows.csproj" />
     <ProjectReference Include="../Trainer.Games/Trainer.Games.csproj" />
