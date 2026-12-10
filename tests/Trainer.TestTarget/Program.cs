@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Windows;
 
 namespace Trainer.TestTarget;
@@ -39,11 +40,11 @@ internal static class Program
             switch (command)
             {
                 case "state":
-                    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(fixture.Read()));
+                    Console.WriteLine(JsonSerializer.Serialize(fixture.Read()));
                     break;
                 case "step":
                     fixture.Step();
-                    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(fixture.Read()));
+                    Console.WriteLine(JsonSerializer.Serialize(fixture.Read()));
                     break;
                 case "quit":
                     return 0;

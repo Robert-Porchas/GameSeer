@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -7,7 +8,7 @@ public partial class MainWindow : Window
 {
     private readonly FixtureMemory _fixture;
     private readonly DispatcherTimer _clock;
-    private DateTime _nextStep = DateTime.UtcNow.AddSeconds(2);
+    private readonly Stopwatch _stepClock = Stopwatch.StartNew();
 
     internal MainWindow(FixtureMemory fixture)
     {
@@ -30,13 +31,12 @@ public partial class MainWindow : Window
 
     private void OnTick(object? sender, EventArgs e)
     {
-        var now = DateTime.UtcNow;
-        if (now >= _nextStep)
+        if (_stepClock.Elapsed >= TimeSpan.FromSeconds(2))
         {
             if (AutoStep.IsChecked == true)
                 _fixture.Step();
 
-            _nextStep = now.AddSeconds(2);
+            _stepClock.Restart();
         }
 
         RefreshValues();
