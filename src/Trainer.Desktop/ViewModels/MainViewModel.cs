@@ -170,7 +170,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
 
         try
         {
-            _hotkeys.SetEmergency(HotkeyChord.Parse(_preferences.EmergencyHotkey), RequestDisableAll);
+            await _hotkeys.SetEmergencyAsync(HotkeyChord.Parse(_preferences.EmergencyHotkey), RequestDisableAll);
         }
         catch (TrainerException conflict)
         {
@@ -229,6 +229,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         }
         catch (OperationCanceledException) when (requests.IsCancellationRequested)
         {
+            row.ApplyState(game.Engine.GetStatus(row.Profile.Id), "");
             return;
         }
         finally

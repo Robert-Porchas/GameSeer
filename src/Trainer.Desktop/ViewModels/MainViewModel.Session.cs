@@ -94,7 +94,7 @@ internal sealed partial class MainViewModel
         SessionStatus = "Attached";
         CompatibilityStatus = $"{game.Version} · layout validated";
         ShowFeedback($"Attached to {profile.Name}.", notify: true);
-        RegisterGameHotkeys();
+        await RegisterGameHotkeysAsync();
         NotifyCommands();
     }
 
@@ -127,7 +127,9 @@ internal sealed partial class MainViewModel
 
     private async Task FinishExitedSessionAsync(AttachedGame game)
     {
-        await _operation;
+        while (_game == game && !_closing && Busy)
+            await _operation;
+
         if (_game == game && !_closing)
             await RunBusyAsync(() => DetachAsync("Process exited"));
     }
@@ -184,7 +186,7 @@ internal sealed partial class MainViewModel
             return;
 
         foreach (var row in Cheats)
-            row.ApplyState(game.Engine.GetStatus(row.Profile.Id), row.IsActive ? "Cheat disabled." : null);
+            row.ApplyState(game.Engine.GetStatus(row.Profile.Id), row.IsActive ? "Cheat disabled." : "");
         ShowFeedback("All persistent cheats disabled.", notify: true);
     }
 

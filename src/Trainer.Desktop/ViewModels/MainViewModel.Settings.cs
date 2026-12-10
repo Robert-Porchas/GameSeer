@@ -65,25 +65,19 @@ internal sealed partial class MainViewModel
             ProfileDirectory = directory,
             EmergencyHotkey = emergency.ToString()
         };
-        _hotkeys.SetEmergency(emergency, RequestDisableAll);
-        try
-        {
-            await Task.Run(() => _settings.Save(replacement));
-        }
-        catch
-        {
-            TryRestoreHotkey(() => _hotkeys.SetEmergency(previousEmergency, RequestDisableAll));
-            throw;
-        }
+        await _hotkeys.SetEmergencyAsync(emergency, RequestDisableAll,
+            () => Task.Run(() => _settings.Save(replacement)));
 
+        var refreshHotkeys = replacement.GameHotkeysEnabled != _preferences.GameHotkeysEnabled ||
+            emergency != previousEmergency;
         _preferences = replacement;
         CopyPreferencesToForm();
         if (directoryChanged)
             await LoadLibraryAsync();
-        if (_game is not null)
-            RegisterGameHotkeys();
 
         Feedback = "Settings updated.";
+        if (_game is not null && refreshHotkeys)
+            await RegisterGameHotkeysAsync();
     }
 
     private static string HotkeyId(GameProfile profile, CheatProfile cheat) => $"{profile.Id}/{cheat.Id}";
@@ -111,8 +105,6 @@ internal sealed partial class MainViewModel
             }
         }
 
-        var previous = EffectiveHotkey(game, row.Profile);
-        HotkeyChord? previousChord = previous is null ? null : HotkeyChord.Parse(previous);
         var replacement = _preferences with
         {
             Hotkeys = new(_preferences.Hotkeys, StringComparer.Ordinal)
@@ -121,16 +113,13 @@ internal sealed partial class MainViewModel
             }
         };
 
-        ApplyLiveBinding(row, chord);
-        try
-        {
-            await Task.Run(() => _settings.Save(replacement));
-        }
-        catch
-        {
-            TryRestoreHotkey(() => ApplyLiveBinding(row, previousChord));
-            throw;
-        }
+        Task Persist() => Task.Run(() => _settings.Save(replacement));
+
+        if (_game is { Session.IsActive: true } session && _preferences.GameHotkeysEnabled)
+            await _hotkeys.SetCheatAsync(row.Profile.Id, chord, session.Session.Process.Id,
+                () => row.ExecuteCommand.Execute(null), Persist);
+        else
+            await Persist();
 
         _preferences = replacement;
         row.HotkeyText = chord?.ToString() ?? "";
@@ -138,25 +127,7 @@ internal sealed partial class MainViewModel
         Feedback = chord is null ? $"Cleared the shortcut for {row.Name}." : $"Assigned {chord} to {row.Name}.";
     }
 
-    private void ApplyLiveBinding(CheatRow row, HotkeyChord? chord)
-    {
-        if (_game is { Session.IsActive: true } session && _preferences.GameHotkeysEnabled)
-            _hotkeys.SetCheat(row.Profile.Id, chord, session.Session.Process.Id, () => row.ExecuteCommand.Execute(null));
-    }
-
-    private void TryRestoreHotkey(Action restore)
-    {
-        try
-        {
-            restore();
-        }
-        catch (TrainerException error)
-        {
-            _log.Write(new(Core.Abstractions.DiagnosticLevel.Warning, "hotkey.restore", error.Message));
-        }
-    }
-
-    private void RegisterGameHotkeys()
+    private async Task RegisterGameHotkeysAsync()
     {
         _hotkeys.ClearGame();
         if (_game is not { Session.IsActive: true } session || SelectedProfile is not { Profile: var game })
@@ -171,7 +142,7 @@ internal sealed partial class MainViewModel
 
             try
             {
-                _hotkeys.SetCheat(row.Profile.Id, HotkeyChord.Parse(binding), session.Session.Process.Id,
+                await _hotkeys.SetCheatAsync(row.Profile.Id, HotkeyChord.Parse(binding), session.Session.Process.Id,
                     () => row.ExecuteCommand.Execute(null));
             }
             catch (TrainerException error)

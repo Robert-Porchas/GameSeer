@@ -4,41 +4,72 @@ public sealed class SessionHotkeys(IHotkeyService service) : IDisposable
 {
     private readonly Dictionary<string, Registration> _cheats = new(StringComparer.Ordinal);
     private Registration? _emergency;
+    private int _gameRevision;
     private bool _disposed;
 
-    public void SetEmergency(HotkeyChord chord, Action disableAll)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_emergency?.Chord == chord)
-            return;
+    // Call from the registration owner thread. The current shortcut remains live until persistence succeeds.
+    public Task SetEmergencyAsync(HotkeyChord chord, Action disableAll, Func<Task>? persist = null) =>
+        ChangeAsync(_emergency, chord, null, disableAll, persist, replacement => _emergency = replacement);
 
-        var replacement = service.Register(chord, disableAll);
-        _emergency?.Handle.Dispose();
-        _emergency = new(chord, null, replacement);
+    public Task SetCheatAsync(string id, HotkeyChord? chord, int processId, Action activate, Func<Task>? persist = null)
+    {
+        _cheats.TryGetValue(id, out var current);
+        var revision = _gameRevision;
+        return ChangeAsync(current, chord, processId, activate, persist, replacement =>
+        {
+            if (replacement is null)
+                _cheats.Remove(id);
+            else
+                _cheats[id] = replacement;
+        }, () => revision == _gameRevision);
     }
 
-    public void SetCheat(string id, HotkeyChord? chord, int processId, Action activate)
+    private async Task ChangeAsync(Registration? current, HotkeyChord? chord, int? processId,
+        Action activate, Func<Task>? persist, Action<Registration?> apply, Func<bool>? scopeIsCurrent = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (chord is null)
+        if (current?.Chord == chord && current?.ProcessId == processId)
         {
-            if (_cheats.Remove(id, out var removed))
-                removed.Handle.Dispose();
+            if (persist is not null)
+                await persist();
 
             return;
         }
 
-        _cheats.TryGetValue(id, out var current);
-        if (current?.Chord == chord && current.ProcessId == processId)
-            return;
+        var armed = false;
+        Registration? pending = null;
+        if (chord is { } value)
+        {
+            var handle = service.Register(value, () =>
+            {
+                if (armed)
+                    activate();
+            }, processId);
+            pending = new Registration(value, processId, handle);
+        }
 
-        var handle = service.Register(chord.Value, activate, processId);
-        current?.Handle.Dispose();
-        _cheats[id] = new(chord.Value, processId, handle);
+        try
+        {
+            if (persist is not null)
+                await persist();
+
+            if (_disposed || scopeIsCurrent?.Invoke() == false)
+                return;
+
+            current?.Handle.Dispose();
+            apply(pending);
+            armed = true;
+            pending = null;
+        }
+        finally
+        {
+            pending?.Handle.Dispose();
+        }
     }
 
     public void ClearGame()
     {
+        _gameRevision++;
         foreach (var registration in _cheats.Values)
             registration.Handle.Dispose();
 
