@@ -49,7 +49,7 @@ public sealed class ProfileStoreTests : IDisposable
             "kind": "freeze",
             "valueType": "int32",
             "value": "200",
-            "address": { "provider": "fixture", "offsets": [0] },
+            "address": { "provider": "fixture", "offsets": [8] },
             "freezeIntervalMs": 50
           }]
         }
@@ -118,6 +118,28 @@ public sealed class ProfileStoreTests : IDisposable
         var error = Assert.Throws<TrainerException>(() => ProfileStore.Read(path));
 
         Assert.Contains("layout guard", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void RejectsFixtureProviderAsExplicitLayoutGuard()
+    {
+        var path = Write(_directory, "invalid-guard.json", FixtureProfile.Replace(
+            """
+            "compatibility": { "fileVersions": ["1.0.0.0"] }
+            """,
+            """
+            "compatibility": {
+              "fileVersions": ["1.0.0.0"],
+              "layoutGuard": {
+                "address": { "provider": "fixture", "offsets": [0] },
+                "expected": 0
+              }
+            }
+            """,
+            StringComparison.Ordinal));
+
+        var error = Assert.Throws<TrainerException>(() => ProfileStore.Read(path));
+        Assert.Contains("layoutGuard", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

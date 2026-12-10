@@ -62,7 +62,7 @@
           "additionalProperties": false,
           "required": ["address", "expected"],
           "properties": {
-            "address": { "$ref": "#/$defs/address" },
+            "address": { "$ref": "#/$defs/address", "required": ["module", "rootOffset"] },
             "expected": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 }
           }
         }

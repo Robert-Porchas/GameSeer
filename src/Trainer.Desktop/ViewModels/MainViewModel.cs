@@ -22,6 +22,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     private readonly DiagnosticBuffer _log;
     private readonly IProcessCatalog _catalog;
     private readonly SessionHotkeys _hotkeys;
+    private readonly CancellationTokenSource _shutdown = new();
     private TrainerPreferences _preferences = new();
 
     private LoadedProfile? _selectedProfile;
@@ -164,6 +165,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
             return;
 
         _closing = true;
+        _shutdown.Cancel();
         _timer.Stop();
         _timer.Tick -= Poll;
         NotifyCommands();
@@ -176,6 +178,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         finally
         {
             _hotkeys.Dispose();
+            _shutdown.Dispose();
         }
     }
 
@@ -215,6 +218,10 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         try
         {
             await action();
+        }
+        catch (OperationCanceledException) when (_closing)
+        {
+            Feedback = "Closing…";
         }
         catch (Exception error)
         {

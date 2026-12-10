@@ -207,8 +207,6 @@ public sealed class ProfileStore(string builtInDirectory, string userDirectory)
     private static void ValidateSemantics(GameProfile profile)
     {
         var guard = profile.Compatibility.LayoutGuard;
-        if (guard is not null)
-            ValidateProvider(guard.Address, profile.ExecutableName);
 
         var checksums = profile.Compatibility.Sha256;
         if (checksums is not null && checksums.Distinct(StringComparer.OrdinalIgnoreCase).Count() != checksums.Count)

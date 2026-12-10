@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows.Threading;
 using Trainer.Core.Cheats;
 using Trainer.Core.Models;
@@ -104,13 +103,11 @@ internal sealed partial class MainViewModel
         var session = new ProcessSession(_catalog.Connect(candidate), _log);
         try
         {
-            var version = FileVersionInfo.GetVersionInfo(candidate.ExecutablePath).FileVersion;
-            if (version is null || !profile.Compatibility.FileVersions.Contains(version, StringComparer.Ordinal))
-                throw new TrainerException($"Executable version {version ?? "unavailable"} is outside this profile's compatible builds.");
-
+            var identity = await ExecutableCompatibility.VerifyAsync(candidate.ExecutablePath, profile.Compatibility,
+                _shutdown.Token).ConfigureAwait(false);
             var memory = new WindowsMemoryService(session, _log);
             var definitions = ProfileCheats.Create(profile, candidate, memory);
-            return new(session, new CheatEngine(session, memory, _log), definitions, version);
+            return new(session, new CheatEngine(session, memory, _log), definitions, identity.FileVersion);
         }
         catch
         {
