@@ -1,0 +1,58 @@
+name: Windows build and tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_artifact:
+        description: Upload the portable ZIP to this workflow run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore PersonalTrainer.sln
+
+      - name: Build and run analyzers
+        run: dotnet build PersonalTrainer.sln --configuration Release --no-restore
+
+      - name: Verify formatting
+        run: dotnet format PersonalTrainer.sln --no-restore --verify-no-changes
+
+      - name: Run Windows tests
+        run: dotnet test PersonalTrainer.sln --configuration Release --no-build -- RunConfiguration.TreatNoTestsAsError=true
+
+      - name: Produce portable Windows ZIP
+        run: ./scripts/publish-windows.ps1
+
+      - name: Upload requested ZIP
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GameSeer-win-x64
+          path: artifacts/GameSeer-*-win-x64-framework-dependent.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
