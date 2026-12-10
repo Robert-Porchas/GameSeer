@@ -44,6 +44,9 @@ internal sealed partial class MainViewModel
         if (_closing)
             return;
 
+        if (selectId is not null)
+            SearchText = "";
+
         var currentId = selectId ?? SelectedProfile?.Profile.Id;
         _library.Clear();
         foreach (var profile in result.Profiles)
@@ -55,7 +58,8 @@ internal sealed partial class MainViewModel
 
         LibraryStatus = _library.Count == 0 ? "No profiles found." :
             $"{_library.Count} {(_library.Count == 1 ? "profile" : "profiles")}";
-        SelectProfile(_library.FirstOrDefault(item => item.Profile.Id == currentId) ?? _library.FirstOrDefault());
+        var visible = LibraryView.Cast<LoadedProfile>();
+        SelectProfile(visible.FirstOrDefault(item => item.Profile.Id == currentId) ?? visible.FirstOrDefault());
         await RefreshProcessesAsync();
     }
 
@@ -78,7 +82,9 @@ internal sealed partial class MainViewModel
 
         var dialog = new SaveFileDialog
         {
-            Filter = "Game profiles (*.json)|*.json", FileName = $"{profile.Id}.json", Title = "Export game profile"
+            Filter = "Game profiles (*.json)|*.json",
+            FileName = $"{profile.Id}.json",
+            Title = "Export game profile"
         };
         if (dialog.ShowDialog() != true)
             return;
