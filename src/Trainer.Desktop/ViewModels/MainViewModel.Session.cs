@@ -93,7 +93,7 @@ internal sealed partial class MainViewModel
         ProcessStatus = $"{candidate.ExecutableName} · PID {candidate.Id}";
         SessionStatus = "Attached";
         CompatibilityStatus = $"{game.Version} · layout validated";
-        Feedback = $"Attached to {profile.Name}.";
+        ShowFeedback($"Attached to {profile.Name}.", notify: true);
         RegisterGameHotkeys();
         NotifyCommands();
     }
@@ -138,12 +138,16 @@ internal sealed partial class MainViewModel
         _game = null;
         _exitRegistration.Dispose();
         _hotkeys.ClearGame();
+        await CancelPendingCheatsAsync();
         if (game is not null)
             await game.DisposeAsync();
 
         foreach (var row in Cheats)
             row.ApplyState(new(CheatState.Inactive), "");
         SessionStatus = message;
+        if (game is not null && !_closing)
+            ShowFeedback(message, notify: true);
+
         CompatibilityStatus = "Select a process to check compatibility.";
         NotifyCommands();
         if (!_closing)
@@ -164,13 +168,24 @@ internal sealed partial class MainViewModel
         if (_game is not { } game)
             return;
 
-        await game.Engine.DisableAllAsync();
+        _disablingAll = true;
+        NotifyCommands();
+        try
+        {
+            await CancelPendingCheatsAsync();
+            await game.Engine.DisableAllAsync();
+        }
+        finally
+        {
+            _disablingAll = false;
+            NotifyCommands();
+        }
         if (_game != game || _closing)
             return;
 
         foreach (var row in Cheats)
             row.ApplyState(game.Engine.GetStatus(row.Profile.Id), row.IsActive ? "Cheat disabled." : null);
-        Feedback = "All persistent cheats disabled.";
+        ShowFeedback("All persistent cheats disabled.", notify: true);
     }
 
     private sealed record AttachedGame(ProcessSession Session, CheatEngine Engine,

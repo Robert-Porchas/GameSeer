@@ -9,6 +9,7 @@ using Trainer.Core.Cheats;
 using Trainer.Core.Hotkeys;
 using Trainer.Core.Models;
 using Trainer.Core.Profiles;
+using Trainer.Core.Settings;
 using Trainer.Desktop.Services;
 using Trainer.Windows.Processes;
 
@@ -23,6 +24,9 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     private readonly IProcessCatalog _catalog;
     private readonly SessionHotkeys _hotkeys;
     private readonly CancellationTokenSource _shutdown = new();
+    private readonly PreferencesStore _settings = new(Path.Combine(TrainerPreferences.LocalDirectory, "settings.json"));
+    private CancellationTokenSource _cheatRequests = new();
+    private readonly HashSet<Task> _pendingCheats = [];
     private TrainerPreferences _preferences = new();
 
     private LoadedProfile? _selectedProfile;
@@ -33,6 +37,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     private Task _poll = Task.CompletedTask;
     private bool _closing;
     private bool _busy;
+    private bool _disablingAll;
     private string _searchText = "";
     private string _libraryStatus = "Loading profiles…";
     private string _processStatus = "Select a profile.";
@@ -93,9 +98,11 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     }
 
     public bool CanChangeProfile => !Busy && !_closing && _game is null;
-    public bool CanExecuteCheats => !Busy && !_closing && _game is { Session.IsActive: true };
+    public bool CanExecuteCheats => !Busy && !_closing && !_disablingAll && _game is { Session.IsActive: true };
     public bool CanEditHotkeys => !Busy && !_closing && SelectedProfile is not null;
     public bool HasProfile => SelectedProfile is not null;
+    public bool ShouldMinimizeToTray => _preferences.MinimizeToTray;
+    public event Action<string>? NotificationRequested;
 
     public string SearchText
     {
@@ -145,18 +152,32 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
 
     public async Task StartAsync()
     {
+        await RunBusyAsync(InitializeAsync);
+        if (!_closing)
+            _timer.Start();
+    }
+
+    private async Task InitializeAsync()
+    {
+        var result = await Task.Run(_settings.Load);
+        if (_closing)
+            return;
+
+        _preferences = result.Settings;
+        CopyPreferencesToForm();
+        if (result.Error is { } error)
+            Report(new TrainerException(error));
+
         try
         {
             _hotkeys.SetEmergency(HotkeyChord.Parse(_preferences.EmergencyHotkey), RequestDisableAll);
         }
-        catch (TrainerException error)
+        catch (TrainerException conflict)
         {
-            Report(error);
+            Report(conflict);
         }
 
-        await RunBusyAsync(() => LoadLibraryAsync());
-        if (!_closing)
-            _timer.Start();
+        await LoadLibraryAsync();
     }
 
     public async ValueTask DisposeAsync()
@@ -178,6 +199,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         finally
         {
             _hotkeys.Dispose();
+            _cheatRequests.Dispose();
             _shutdown.Dispose();
         }
     }
@@ -197,12 +219,28 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         var active = game.Engine.GetStatus(row.Profile.Id).State == CheatState.Active;
         var value = CheatValue.Parse(row.Profile.ValueType, active ? row.Profile.Value : row.ValueText);
         var definition = game.Definitions[row.Profile.Id];
-        var result = await Task.Run(() => game.Engine.ToggleAsync(definition, value));
-        if (_game != game || _closing)
+        var requests = _cheatRequests.Token;
+        var pending = Task.Run(() => game.Engine.ToggleAsync(definition, value, requests), requests);
+        _pendingCheats.Add(pending);
+        CheatActivationResult result;
+        try
+        {
+            result = await pending;
+        }
+        catch (OperationCanceledException) when (requests.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            _pendingCheats.Remove(pending);
+        }
+
+        if (_game != game || _closing || requests.IsCancellationRequested)
             return;
 
         row.ApplyState(game.Engine.GetStatus(row.Profile.Id), result.Message);
-        Feedback = $"{row.Name} · {result.Message}";
+        ShowFeedback($"{row.Name} · {result.Message}", notify: true);
         if (_preferences.SoundsEnabled && result.Succeeded)
             (result.IsActive || !row.IsToggle ? System.Media.SystemSounds.Asterisk : System.Media.SystemSounds.Beep).Play();
     }
@@ -239,5 +277,22 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         CommandManager.InvalidateRequerySuggested();
     }
 
-    private void RequestDisableAll() => DisableAllCommand.Execute(null);
+    private async Task CancelPendingCheatsAsync()
+    {
+        using var previous = _cheatRequests;
+        _cheatRequests = new CancellationTokenSource();
+        previous.Cancel();
+        // Each command observes its own result. Cleanup waits until none can register on the old token.
+        await Task.WhenAll(_pendingCheats.ToArray()).ConfigureAwait(
+            ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    private void ShowFeedback(string message, bool notify)
+    {
+        Feedback = message;
+        if (notify && _preferences.NotificationsEnabled)
+            NotificationRequested?.Invoke(message);
+    }
+
+    public void RequestDisableAll() => DisableAllCommand.Execute(null);
 }
