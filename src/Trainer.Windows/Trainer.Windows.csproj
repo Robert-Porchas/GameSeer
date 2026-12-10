@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Trainer.Core/Trainer.Core.csproj" />
+  </ItemGroup>
+</Project>

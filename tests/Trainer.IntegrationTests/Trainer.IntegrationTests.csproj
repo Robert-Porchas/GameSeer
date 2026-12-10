@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Trainer.Windows/Trainer.Windows.csproj" />
+    <ProjectReference Include="../../src/Trainer.Games/Trainer.Games.csproj" />
+    <ProjectReference Include="../Trainer.TestTarget/Trainer.TestTarget.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

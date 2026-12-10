@@ -1,0 +1,6 @@
+<Window x:Class="Trainer.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GameSeer" Width="960" Height="640">
+  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="GameSeer" />
+</Window>
