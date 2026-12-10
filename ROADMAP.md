@@ -20,7 +20,7 @@ Mark tasks complete when the code, documentation, and available checks support t
 - [x] Establish and detach sessions tied to a specific process instance.
 - [x] Detect process termination, reject stale sessions, and handle permission failures.
 - [x] Apply disposable native handle ownership and structured diagnostics.
-- [ ] Execute the Windows discovery, lifetime, and cleanup tests. Portable lifecycle tests passed.
+- [x] Execute portable lifecycle and native Windows discovery, lifetime, and cleanup tests.
 
 **Acceptance** · Discover the running controlled process, establish and terminate a session safely, and verify resource release and exit handling in relevant tests.
 
@@ -36,7 +36,7 @@ Mark tasks complete when the code, documentation, and available checks support t
 
 **Acceptance** · Read and modify the controlled target, validate pointer resolution and supported primitives, and verify that invalid operations and operations after process exit fail safely.
 
-Native execution remains blocked by Windows Application Control.
+The Windows tests exercised the fixture and all ten supported primitive types.
 
 ## Phase 3 · Modular cheat engine
 
@@ -46,81 +46,91 @@ Native execution remains blocked by Windows Application Control.
 - [x] Support toggle, deactivation, and emergency disable-all.
 - [x] Prevent duplicate execution loops, synchronize lifecycle transitions, and propagate failures.
 - [x] End active execution on process exit.
-- [ ] Execute the native controlled-target cheat test.
+- [x] Execute the native controlled-target cheat test.
 
 **Acceptance** · Freeze health, set gold, increment experience, toggle persistent actions, and verify exit cancellation and emergency disable-all without duplicate loops.
 
 ## Phase 4 · Game profiles and configuration
 
-- [ ] Define a versioned JSON profile format and schema.
-- [ ] Implement discovery, parsing, validation, import, and export.
-- [ ] Model executable identity, compatibility metadata, cheat IDs and descriptions, value types, pointer chains, and hotkeys.
-- [ ] Reject malformed or unsupported input, duplicate IDs, and conflicting keybindings.
-- [ ] Add a functional controlled-target profile, an authoring example, and validation tests.
+- [x] Define a versioned JSON profile format and schema.
+- [x] Implement discovery, parsing, validation, import, and export.
+- [x] Model executable identity, compatibility metadata, cheat IDs and descriptions, value types, pointer chains, and hotkeys.
+- [x] Reject malformed or unsupported input, duplicate IDs, and conflicting keybindings.
+- [x] Add a functional controlled-target profile, an authoring example, and validation tests.
 
 **Acceptance** · Load valid profiles dynamically, report clear errors for invalid ones, and use configured common cheats on the controlled target without core changes.
 
+Portable tests validate the bundled profile and the native fixture test uses its cheat definitions.
+
 ## Phase 5 · Global hotkeys
 
-- [ ] Define registration and lifecycle contracts.
-- [ ] Implement Windows global registration and release with modifier and function key support.
-- [ ] Handle registration conflicts and suppress repeated activation from held keys.
-- [ ] Activate cheats through configurable session-scoped shortcuts.
-- [ ] Support emergency disable-all and focus safeguards.
-- [ ] Test lifecycle behavior and verify key delivery with the controlled target focused.
+- [x] Define registration and lifecycle contracts.
+- [x] Implement Windows global registration and release with modifier and function key support.
+- [x] Handle registration conflicts and suppress repeated activation from held keys.
+- [x] Activate cheats through configurable session-scoped shortcuts.
+- [x] Support emergency disable-all and focus safeguards.
+- [x] Test lifecycle behavior.
+- [x] Execute native registration tests and verify key delivery with the controlled target focused.
+- [ ] Verify held-key behavior with a physical keyboard.
 
 **Acceptance** · Support configurable, focused controlled-target hotkeys, clearly surface conflicts, and release every registration on session end or shutdown.
 
 ## Phase 6 · WPF desktop application
 
-- [ ] Build the original dark WPF shell and MVVM presentation layer.
-- [ ] Build a searchable library with profile import, local artwork, and compatibility information.
-- [ ] Build game details with process status, attachment, available actions, configurable values, and hotkey editing.
-- [ ] Build settings for hotkeys, notifications, sounds, profile directory, and tray behavior.
-- [ ] Build diagnostics for active session, logs, profile errors, and compatibility warnings.
-- [ ] Synchronize hotkey and UI state with the engine, marshal UI updates correctly, and complete shutdown cleanup.
-- [ ] Verify startup, responsiveness, and the controlled-target workflow on Windows.
+- [x] Build the original dark WPF shell and MVVM presentation layer.
+- [x] Build a searchable library with profile import, local artwork, and compatibility information.
+- [x] Build game details with process status, attachment, available actions, configurable values, and hotkey editing.
+- [x] Build settings for hotkeys, notifications, sounds, profile directory, and tray behavior.
+- [x] Build diagnostics for active session, logs, profile errors, and compatibility warnings.
+- [x] Synchronize hotkey and UI state with the engine, marshal UI updates correctly, and complete shutdown cleanup.
+- [x] Verify packaged startup, interactive controls, and the controlled-target workflow on Windows.
 
 **Acceptance** · Launch the app, select the controlled target, observe detection, and activate actions from a responsive and synchronized interface with clear feedback.
 
 ## Phase 7 · Compatibility and extensibility
 
-- [ ] Validate executable version and optional fingerprint before activation.
-- [ ] Validate expected memory layouts before modifications and report incompatible targets.
-- [ ] Evaluate byte-pattern resolution for verified offline targets where justified.
-- [ ] Provide game-specific extension points, a game support template, and profile authoring guidance.
-- [ ] Document controlled research, restart verification, and validation after target updates.
-- [ ] Test incompatibility handling and the unchanged controlled-target workflow.
+- [x] Validate executable version and optional fingerprint before activation.
+- [x] Validate expected memory layouts before modifications and report incompatible targets.
+- [x] Evaluate byte-pattern resolution for verified offline targets where justified.
+- [x] Provide game-specific extension points, a game support template, and profile authoring guidance.
+- [x] Document controlled research, restart verification, and validation after target updates.
+- [x] Test incompatible builds and failed layout checks with portable tests.
+- [x] Execute the controlled-target workflow on Windows.
 
 **Acceptance** · Add declarative support without core changes, explain the code extension mechanism, reject incompatible versions, and keep the controlled target functional.
 
 ## Phase 8 · Quality, reliability, and usability
 
-- [ ] Add configurable activation and deactivation sounds.
-- [ ] Add system tray and minimize-to-tray behavior.
-- [ ] Persist settings and hotkey customizations locally.
-- [ ] Manage the profile directory and improve diagnostics and errors.
-- [ ] Review concurrency, cancellation, resource disposal, memory permissions, profile validation, and performance.
-- [ ] Add tests for discovered gaps, review the code, and address defects.
+- [x] Add configurable activation and deactivation sounds.
+- [x] Add system tray and minimize-to-tray behavior.
+- [x] Persist settings and hotkey customizations locally.
+- [x] Manage the profile directory and improve diagnostics and errors.
+- [x] Review concurrency, cancellation, resource disposal, memory permissions, profile validation, and performance.
+- [x] Add tests for discovered gaps, review the code, and address defects.
+- [x] Verify preference persistence, repeated attachment and detachment, process exit cleanup, and minimize-to-tray.
+- [ ] Verify tray menu restore and exit interactively.
 
 **Acceptance** · Repeated attachment and detachment are reliable, persistent actions stop, shutdown releases resources, settings survive launch, and malformed profiles produce recoverable errors.
 
 ## Phase 9 · CI and distribution
 
-- [ ] Add a Windows GitHub Actions restore, build, test, formatting, and static analysis workflow with scoped permissions.
-- [ ] Generate Windows x64 release artifacts reproducibly.
-- [ ] Evaluate self-contained and single-file publishing.
-- [ ] Produce a portable distribution or installer and document installation and updates.
-- [ ] Document versioning, update the changelog, and verify packaged execution where possible.
+- [x] Add a Windows GitHub Actions restore, build, test, formatting, and static analysis workflow with scoped permissions.
+- [x] Generate Windows x64 release artifacts reproducibly.
+- [x] Evaluate self-contained and single-file publishing.
+- [x] Produce a portable distribution or installer and document installation and updates.
+- [x] Document versioning and update the changelog. Verify the published ZIP contents.
+- [x] Launch and exercise the framework-dependent and self-contained Windows packages.
+- [ ] Observe the hosted CI run.
 
 **Acceptance** · The repository has a functional Windows CI definition, the release commands can generate a distributable app on Windows, and remaining packaging limitations are recorded.
 
 ## Phase 10 · Integration and handoff
 
-- [ ] Review architecture, dependencies, public interfaces, outstanding TODOs, documents, and Git history.
-- [ ] Run the full available automated suite and controlled-target integration tests.
-- [ ] Verify the end-to-end desktop workflow and published application.
-- [ ] Review new profile authoring, remove obsolete experiments, and resolve discovered defects.
-- [ ] Record unresolved limitations and the next enhancement priorities.
+- [x] Review architecture, dependencies, public interfaces, outstanding TODOs, documents, and Git history.
+- [x] Run the full available portable automated suite.
+- [x] Execute native controlled-target integration tests.
+- [x] Verify the end-to-end desktop workflow and published application.
+- [x] Review new profile authoring and resolve defects found during the review.
+- [x] Record unresolved limitations and the next enhancement priorities.
 
 **Acceptance** · Launch the two applications, select and attach the controlled target, trigger actions through the UI and a global hotkey, modify a value, toggle a freeze, edit a keybinding, disable all actions, and verify cleanup on target and trainer exit. Record the evidence for each available check and identify remaining manual verification.

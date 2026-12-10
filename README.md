@@ -1,49 +1,51 @@
 # GameSeer
 
-GameSeer is a local Windows desktop trainer framework for explicitly selected offline, single-player games. The design uses versioned JSON profiles for reusable cheats and aims to support custom game integrations while keeping the core independent of the desktop and native APIs.
+GameSeer is a Windows x64 trainer framework for offline, single-player PC games. It runs locally with JSON profiles and user settings. It provides a searchable game library, process detection and attachment, typed data-memory operations, one-time set and increment actions, timed freezes, configurable global shortcuts, a system tray menu, and diagnostics.
 
-GameSeer is in initial development. The repository-owned test target is the first planned supported target. See [PROGRESS.md](PROGRESS.md) for features currently implemented and verified.
+The repository bundles **GameSeer Test Target**, an owned fixture with observable health, stamina, gold, ammunition, and experience. It is the only bundled target. The Windows package and fixture workflow were exercised on a native Windows x64 host. See [PROGRESS.md](PROGRESS.md) for detailed results and remaining checks.
 
-## Prerequisites
+## Installation
 
-- Windows x64 for native process access and the WPF application.
-- .NET 10 SDK for building and testing from source.
-- Git for obtaining and developing the source.
-
-Portable tests can also run under the Linux .NET SDK. Native tests need a Windows runtime.
+Extract a [Windows portable package](docs/guides/distribution.md) into a local folder. The framework-dependent ZIP requires the x64 .NET 10 Desktop Runtime. The self-contained ZIP includes the runtime. Start `GameSeer/GameSeer.exe` from the extracted folder.
 
 ## Build from source
 
-Run these commands from the repository root.
+Run from the repository root using the .NET 10 SDK.
 
-```sh
+```powershell
 dotnet restore PersonalTrainer.sln
 dotnet build PersonalTrainer.sln --no-restore
 dotnet test PersonalTrainer.sln --no-build
+dotnet format PersonalTrainer.sln --no-restore --verify-no-changes
 ```
 
-## Installation and use
+Start `src/Trainer.Desktop/bin/Debug/net10.0-windows/GameSeer.exe` on Windows x64. The fixture executable builds to `tests/Trainer.TestTarget/bin/Debug/net10.0-windows/Trainer.TestTarget.exe`. Linux supports cross-building the solution and running portable tests. Windows-specific tests require a Windows x64 host that permits locally built assemblies.
 
-During initial development, run the source build on a Windows x64 machine. Distribution instructions and the controlled-target walkthrough will be added as those features become available.
+## Use the controlled target
+
+1. Start GameSeer and the fixture, then select **GameSeer Test Target**. Choose its detected PID and select **Attach**.
+2. Set a value in a cheat row and select **Apply**, or switch **Freeze health** on. The fixture's **Step** and **Auto-step** controls let you observe the changes.
+3. With the fixture in the foreground, press `Ctrl+F1` to toggle health or `Ctrl+F2` to set gold. Edit the shortcut field and save to change either binding.
+4. Use **Disable all cheats** or `Ctrl+Shift+F11` to stop freezes. The detach and exit paths release session resources.
+
+Settings default to `%LOCALAPPDATA%\GameSeer\settings.json`, with user profiles in its `profiles` subfolder. The profile folder can be changed in **Settings**. Import and export use JSON profile files. Keep any artwork next to the profile.
 
 ## Repository layout
 
-| Path | Responsibility |
+| Directory | Responsibility |
 | --- | --- |
-| `src/Trainer.Core/` | Portable contracts, profiles, sessions, and cheat execution |
+| `src/Trainer.Core/` | Portable contracts, schemas, settings, sessions, and cheat execution |
 | `src/Trainer.Windows/` | Win32 process, memory, and hotkey integration |
-| `src/Trainer.Games/` | Built-in integrations and game-specific behavior |
+| `src/Trainer.Games/` | Fixture integration, compatibility, and profile binding |
 | `src/Trainer.Desktop/` | WPF views, view models, and application composition |
 | `tests/` | Unit and integration tests and the controlled target |
-| `profiles/` and `schemas/` | Game profiles and versioned validation schemas |
-| `docs/` | Architecture decisions and operational guides |
+| `profiles/`, `schemas/` | Bundled profiles and validation schemas |
+| `scripts/`, `.github/workflows/` | Local packaging and Windows CI |
 
-## Scope and status
+The supported platform is native Windows x64. Compatibility uses exact executable file versions, an optional SHA-256 allowlist, and a target layout check. Configured shortcuts may be reserved by Windows or another application. See the [profile authoring guide](docs/guides/profile-authoring.md) for extending the catalog.
 
-GameSeer is for offline, single-player use and has no account or server requirement. Initial compatibility work uses a repository-owned target. Published compatibility for proprietary games requires testing those builds.
-
-- [Roadmap and acceptance criteria](ROADMAP.md)
-- [Verified status and next steps](PROGRESS.md)
+- [Controlled target](docs/guides/controlled-target.md)
+- [Windows verification checklist](docs/guides/windows-verification.md)
 - [Architecture overview](docs/architecture/overview.md)
-- [Platform and layering decision](docs/decisions/0001-platform-and-layers.md)
+- [Roadmap](ROADMAP.md)
 - [Changelog](CHANGELOG.md)
