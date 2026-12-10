@@ -15,12 +15,12 @@ Mark tasks complete when the code, documentation, and available checks support t
 
 ## Phase 1 · Process detection and management
 
-- [ ] Define testable process discovery and session contracts.
-- [ ] Find eligible Windows processes by executable name and PID.
-- [ ] Establish and detach sessions tied to a specific process instance.
-- [ ] Detect process termination, reject stale sessions, and handle permission failures.
-- [ ] Apply disposable native handle ownership and structured diagnostics.
-- [ ] Test process discovery, lifetime, and cleanup.
+- [x] Define testable process discovery and session contracts.
+- [x] Find eligible Windows processes by executable name and PID.
+- [x] Establish and detach sessions tied to a specific process instance.
+- [x] Detect process termination, reject stale sessions, and handle permission failures.
+- [x] Apply disposable native handle ownership and structured diagnostics.
+- [ ] Execute the Windows discovery, lifetime, and cleanup tests. Portable lifecycle tests passed.
 
 **Acceptance** · Discover the running controlled process, establish and terminate a session safely, and verify resource release and exit handling in relevant tests.
 

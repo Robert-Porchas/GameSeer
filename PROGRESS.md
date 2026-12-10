@@ -1,13 +1,17 @@
 # Implementation progress
 
-Phase 0 is complete. Phase 1 covers process discovery and session ownership. Work is on `feat/personal-trainer`, based on `13d9229`.
+Phase 0 is complete. Phase 1 code and tests are committed, with native checks pending. Phase 2 is in progress on `feat/personal-trainer`, based on `13d9229`.
 
-- The original repository contained a one-line README. The solution now includes four application projects, three xUnit projects, and the controlled target project.
-- Ubuntu 26.04 x64 under WSL2 and Git 2.53.0 are available. Windows command interop reported version `10.0.26300.10248`.
-- The user-local .NET SDK is 10.0.405. On this Linux host the SDK needed a user-local ICU package.
-- `dotnet build PersonalTrainer.sln` restored and built all projects, including WPF cross-compilation, with zero warnings and errors.
-- `dotnet test tests/Trainer.Core.Tests --no-build` passed the single initial test. Native test projects are scaffolded. Windows SDK setup is in progress.
+- GameSeer uses .NET 10, WPF and Win32 on Windows x64, and a portable Core. See the [platform decision](docs/decisions/0001-platform-and-layers.md).
+- Sessions bind PID, creation time, executable identity, and native x64 architecture. A bounded poll detects exit and cancellation. The native connection owns a safe process handle.
+- The memory contract and checked module-relative and pointer arithmetic are implemented and covered by portable tests.
+- Host development uses Ubuntu 26.04 x64 under WSL2 and Git 2.53.0. Windows command interop returned `10.0.26300.10248`. User-local Linux and Windows SDKs are 10.0.405. The Linux SDK uses user-local ICU.
 
-GameSeer uses managed .NET 10 projects, with WPF and Win32 isolated from portable core logic. The controlled fixture will be the first verified target. See the [platform decision](docs/decisions/0001-platform-and-layers.md) and [roadmap](ROADMAP.md).
+| Command | Latest result |
+| --- | --- |
+| `dotnet build PersonalTrainer.sln` | Phase 0 Linux cross-build passed with zero warnings and errors |
+| `dotnet test PersonalTrainer.sln --no-restore` | Phase 1 Linux run passed three portable tests, skipped two Windows tests, and found no integration tests yet |
+| `dotnet test tests/Trainer.Core.Tests --no-restore` | Phase 2 portable run passed five tests |
+| `dotnet test PersonalTrainer.sln` on Windows | Pending complete Windows SDK extraction. An attempted run during extraction failed on missing SDK files |
 
-Next, implement process identity, Windows discovery and handles, and automatic session termination with tests.
+Next, finish the Windows data-memory service and controlled target, run native process and fixture tests, and implement cheat execution. See the [roadmap](ROADMAP.md).
