@@ -5,6 +5,7 @@
     <ProjectReference Include="../Trainer.TestTarget/Trainer.TestTarget.csproj"
                       ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <Compile Include="../Trainer.Windows.Tests/WindowsFactAttribute.cs" Link="WindowsFactAttribute.cs" />
+    <None Include="../../profiles/controlled-target.json" Link="profiles/controlled-target.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CopyControlledTarget" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <ItemGroup>

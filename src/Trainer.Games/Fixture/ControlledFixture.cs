@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Trainer.Core.Abstractions;
+using Trainer.Core.Cheats;
 using Trainer.Core.Memory;
 using Trainer.Core.Models;
 
@@ -22,11 +23,28 @@ public static class ControlledFixture
             descriptor.LayoutVersion != 1)
             throw new TrainerException("The test target layout does not match the selected process instance.");
 
-        var marker = PointerPath.Resolve(memory, descriptor.RootAddress, [0]);
+        ValidateLayout(memory, descriptor.RootAddress);
+        return descriptor.RootAddress;
+    }
+
+    internal static void ValidateLayout(IMemoryService memory, ulong rootAddress)
+    {
+        var marker = PointerPath.Resolve(memory, rootAddress, [0]);
         if (memory.Read<long>(marker) != LayoutMarker)
             throw new TrainerException("The test target memory layout marker did not match.");
+    }
 
-        return descriptor.RootAddress;
+    internal static void ValidateField(IReadOnlyList<long> offsets, MemoryValueType type)
+    {
+        if (offsets.Count != 1)
+            throw new TrainerException("Select one documented field in the test target data block.");
+
+        var valid = (offsets[0], type) is
+            (8 or 12 or 20 or 24, MemoryValueType.Int32) or
+            (16, MemoryValueType.Float32) or
+            (32, MemoryValueType.Int64);
+        if (!valid)
+            throw new TrainerException("The test target field offset and numeric type do not match.");
     }
 
     private static Descriptor ReadDescriptor(int processId)

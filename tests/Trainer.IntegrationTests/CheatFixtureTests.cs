@@ -1,8 +1,8 @@
 using Trainer.Core.Cheats;
-using Trainer.Core.Memory;
 using Trainer.Core.Models;
+using Trainer.Core.Profiles;
 using Trainer.Core.Sessions;
-using Trainer.Games.Fixture;
+using Trainer.Games.Profiles;
 using Trainer.Windows.Memory;
 using Trainer.Windows.Processes;
 using Trainer.Windows.Tests;
@@ -19,16 +19,13 @@ public sealed class CheatFixtureTests
         var candidate = Assert.IsType<ProcessCandidate>(catalog.FindById(fixture.Id));
         await using var session = new ProcessSession(catalog.Connect(candidate));
         var memory = new WindowsMemoryService(session);
-        var root = ControlledFixture.FindRoot(candidate, memory);
+        var profile = ProfileStore.Read(Path.Combine(AppContext.BaseDirectory, "profiles", "controlled-target.json"));
+        var definitions = ProfileCheats.Create(profile, candidate, memory);
         await using var engine = new CheatEngine(session, memory);
 
-        var health = new CheatDefinition("health", new FreezeValueCheat(TimeSpan.FromMilliseconds(25)),
-            () => PointerPath.Resolve(memory, root, [8]));
-        var gold = new CheatDefinition("gold", new SetValueCheat(),
-            () => PointerPath.Resolve(memory, root, [20]));
-        var xp = new CheatDefinition("experience", new IncrementValueCheat(),
-            () => PointerPath.Resolve(memory, root, [32]));
-
+        var health = definitions["freeze-health"];
+        var gold = definitions["set-gold"];
+        var xp = definitions["add-experience"];
         Assert.True((await engine.ToggleAsync(gold, CheatValue.Parse(MemoryValueType.Int32, "200"))).Succeeded);
         Assert.True((await engine.ToggleAsync(xp, CheatValue.Parse(MemoryValueType.Int64, "500"))).Succeeded);
         var state = await fixture.GetStateAsync();

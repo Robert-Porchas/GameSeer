@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "controlled-target",
+  "name": "GameSeer Test Target",
+  "description": "The bundled training fixture. Run it to observe health, stamina, gold, ammunition, and experience updates.",
+  "executableName": "Trainer.TestTarget.exe",
+  "compatibility": {
+    "fileVersions": ["1.0.0.0"]
+  },
+  "cheats": [
+    {
+      "id": "freeze-health",
+      "name": "Freeze health",
+      "description": "Repeatedly restore health to the configured value.",
+      "kind": "freeze",
+      "valueType": "int32",
+      "value": "100",
+      "address": { "provider": "fixture", "offsets": [8] },
+      "freezeIntervalMs": 100,
+      "hotkey": "Ctrl+F1"
+    },
+    {
+      "id": "set-gold",
+      "name": "Set gold",
+      "description": "Replace the current gold total once.",
+      "kind": "set",
+      "valueType": "int32",
+      "value": "200",
+      "address": { "provider": "fixture", "offsets": [20] },
+      "hotkey": "Ctrl+F2"
+    },
+    {
+      "id": "add-experience",
+      "name": "Add experience",
+      "description": "Add the configured amount to experience once.",
+      "kind": "increment",
+      "valueType": "int64",
+      "value": "500",
+      "address": { "provider": "fixture", "offsets": [32] },
+      "hotkey": "Ctrl+F3"
+    },
+    {
+      "id": "set-stamina",
+      "name": "Set stamina",
+      "description": "Replace stamina with the configured value once.",
+      "kind": "set",
+      "valueType": "float32",
+      "value": "100",
+      "address": { "provider": "fixture", "offsets": [16] },
+      "hotkey": "Ctrl+F4"
+    }
+  ]
+}
