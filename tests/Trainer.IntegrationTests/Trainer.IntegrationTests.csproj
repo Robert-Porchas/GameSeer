@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Trainer.Windows/Trainer.Windows.csproj" />
+    <ProjectReference Include="../../src/Trainer.Games/Trainer.Games.csproj" />
+    <ProjectReference Include="../Trainer.TestTarget/Trainer.TestTarget.csproj"
+                      ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <Compile Include="../Trainer.Windows.Tests/WindowsFactAttribute.cs" Link="WindowsFactAttribute.cs" />
+    <None Include="../../profiles/controlled-target.json" Link="profiles/controlled-target.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CopyControlledTarget" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <ItemGroup>
+      <ControlledTarget Include="../Trainer.TestTarget/bin/$(Configuration)/net10.0-windows/Trainer.TestTarget.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ControlledTarget)" DestinationFolder="$(OutDir)fixture" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

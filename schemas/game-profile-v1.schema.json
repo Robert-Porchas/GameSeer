@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gameseer:schema:game-profile:v1",
+  "title": "GameSeer game profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "description", "executableName", "compatibility", "cheats"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "name": { "$ref": "#/$defs/name" },
+    "description": { "$ref": "#/$defs/description" },
+    "executableName": {
+      "$ref": "#/$defs/localFileName",
+      "minLength": 5,
+      "pattern": "\\.[eE][xX][eE]$"
+    },
+    "compatibility": { "$ref": "#/$defs/compatibility" },
+    "cheats": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": { "$ref": "#/$defs/cheat" }
+    },
+    "artwork": { "$ref": "#/$defs/localFileName" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "name": { "type": "string", "maxLength": 128, "pattern": "\\S" },
+    "description": { "type": "string", "maxLength": 2048 },
+    "localFileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "not": { "pattern": "[<>:\"/\\\\|?*\\u0000-\\u001f]|[. ]$" }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fileVersions"],
+      "properties": {
+        "fileVersions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 128, "pattern": "\\S" }
+        },
+        "sha256": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 64, "pattern": "^[a-fA-F0-9]{64}$" }
+        },
+        "layoutGuard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["address", "expected"],
+          "properties": {
+            "address": { "$ref": "#/$defs/address", "required": ["module", "rootOffset"] },
+            "expected": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 }
+          }
+        }
+      }
+    },
+    "cheat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description", "kind", "valueType", "value", "address"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/name" },
+        "description": { "$ref": "#/$defs/description" },
+        "kind": { "enum": ["set", "increment", "freeze"] },
+        "valueType": {
+          "enum": ["byte", "sbyte", "int16", "uint16", "int32", "uint32", "int64", "uint64", "float32", "float64"]
+        },
+        "value": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "address": { "$ref": "#/$defs/address" },
+        "hotkey": { "type": "string", "maxLength": 64, "pattern": "\\S" },
+        "freezeIntervalMs": { "type": "integer", "minimum": 20, "maximum": 60000 }
+      },
+      "if": { "properties": { "kind": { "const": "freeze" } } },
+      "else": { "not": { "required": ["freezeIntervalMs"] } }
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offsets"],
+      "properties": {
+        "module": { "$ref": "#/$defs/localFileName" },
+        "rootOffset": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 },
+        "provider": { "const": "fixture" },
+        "offsets": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807 }
+        }
+      },
+      "if": { "required": ["provider"] },
+      "then": { "not": { "anyOf": [{ "required": ["module"] }, { "required": ["rootOffset"] }] } },
+      "else": { "required": ["module", "rootOffset"] }
+    }
+  }
+}
