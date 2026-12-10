@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "replace-with-unique-game-id",
+  "name": "Replace with game name",
+  "description": "Describe the tested offline target and what this profile changes.",
+  "executableName": "ReplaceWithGameExecutable.exe",
+  "compatibility": {
+    "fileVersions": ["REPLACE_WITH_EXACT_FILE_VERSION"],
+    "sha256": ["REPLACE_WITH_VERIFIED_SHA256_OR_REMOVE_THIS_PROPERTY"],
+    "layoutGuard": {
+      "address": {
+        "module": "ReplaceWithGuardModule.exe",
+        "rootOffset": "REPLACE_WITH_VERIFIED_MODULE_RELATIVE_INTEGER",
+        "offsets": ["REPLACE_WITH_VERIFIED_SIGNED_INTEGER_OFFSETS_OR_USE_EMPTY_ARRAY"]
+      },
+      "expected": "REPLACE_WITH_VERIFIED_UNSIGNED_64_BIT_INTEGER"
+    }
+  },
+  "cheats": [
+    {
+      "id": "replace-with-unique-cheat-id",
+      "name": "Replace with cheat name",
+      "description": "Describe the effect and when it is appropriate to use.",
+      "kind": "set",
+      "valueType": "REPLACE_WITH_MEASURED_NUMERIC_TYPE",
+      "value": "REPLACE_WITH_CONFIGURED_NUMBER_AS_TEXT",
+      "address": {
+        "module": "ReplaceWithCheatModule.exe",
+        "rootOffset": "REPLACE_WITH_VERIFIED_MODULE_RELATIVE_INTEGER",
+        "offsets": ["REPLACE_WITH_VERIFIED_SIGNED_INTEGER_OFFSETS_OR_USE_EMPTY_ARRAY"]
+      }
+    }
+  ]
+}
