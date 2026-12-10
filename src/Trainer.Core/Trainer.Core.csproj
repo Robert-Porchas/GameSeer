@@ -1,1 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
+    <EmbeddedResource Include="../../schemas/game-profile-v1.schema.json" LogicalName="GameSeer.GameProfileV1.json" />
+  </ItemGroup>
+</Project>
