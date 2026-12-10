@@ -1,17 +1,19 @@
 # Implementation progress
 
-Phase 0 is complete. Phase 1 code and tests are committed, with native checks pending. Phase 2 is in progress on `feat/personal-trainer`, based on `13d9229`.
+Phase 0 is complete. Phases 1–3 are implemented, with Windows runtime acceptance blocked. Phase 4 is in progress on `feat/personal-trainer`.
 
-- GameSeer uses .NET 10, WPF and Win32 on Windows x64, and a portable Core. See the [platform decision](docs/decisions/0001-platform-and-layers.md).
-- Sessions bind PID, creation time, executable identity, and native x64 architecture. A bounded poll detects exit and cancellation. The native connection owns a safe process handle.
-- The memory contract and checked module-relative and pointer arithmetic are implemented and covered by portable tests.
-- Host development uses Ubuntu 26.04 x64 under WSL2 and Git 2.53.0. Windows command interop returned `10.0.26300.10248`. User-local Linux and Windows SDKs are 10.0.405. The Linux SDK uses user-local ICU.
+- Scoped process discovery and identity checks, safe process handles, attachment and exit monitoring.
+- Typed Windows memory operations, module resolution and checked pointer paths. Writes preflight committed, writable data memory. The page state can change concurrently inside the target.
+- Repository-owned WPF fixture with a deterministic headless protocol and documented layout. See the [controlled target guide](docs/guides/controlled-target.md).
+- One-time set and increment, repeatable freeze engine, synchronized transitions, and emergency disable-all. Native tests cover the controlled target, including writes and shutdown.
 
-| Command | Latest result |
+| Command or check | Latest result |
 | --- | --- |
-| `dotnet build PersonalTrainer.sln` | Phase 0 Linux cross-build passed with zero warnings and errors |
-| `dotnet test PersonalTrainer.sln --no-restore` | Phase 1 Linux run passed three portable tests, skipped two Windows tests, and found no integration tests yet |
-| `dotnet test tests/Trainer.Core.Tests --no-restore` | Phase 2 portable run passed five tests |
-| `dotnet test PersonalTrainer.sln` on Windows | Pending complete Windows SDK extraction. An attempted run during extraction failed on missing SDK files |
+| Linux `dotnet build PersonalTrainer.sln` | Phase 2 passed with zero warnings and errors |
+| Linux `dotnet test tests/Trainer.Core.Tests --no-restore` | Phase 3 passed 34 tests |
+| Windows x64 SDK 10.0.405 `dotnet test PersonalTrainer.sln` | Phase 2 projects compiled. Application Control blocked newly built test DLLs during discovery with `0x800711C7`; no native tests ran |
+| Native `Trainer.TestTarget.exe --headless` | Application Control blocked the generated fixture DLL with `0x800711C7` before `READY` |
 
-Next, finish the Windows data-memory service and controlled target, run native process and fixture tests, and implement cheat execution. See the [roadmap](ROADMAP.md).
+The host is Ubuntu 26.04 x64 under WSL2 with Git 2.53.0 and Windows interop. Linux and Windows .NET SDKs are user-local 10.0.405. Linux needs user-local ICU. Reproduce native checks on a Windows x64 host that authorizes local application builds.
+
+Next, finish the versioned profile loader, bundled fixture profile, and configuration-driven cheat creation. See the [roadmap](ROADMAP.md) and [platform decision](docs/decisions/0001-platform-and-layers.md).

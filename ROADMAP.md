@@ -26,24 +26,27 @@ Mark tasks complete when the code, documentation, and available checks support t
 
 ## Phase 2 · Memory access engine
 
-- [ ] Define the memory service and implement scoped Win32 access.
-- [ ] Implement 64-bit addresses and typed primitive reads and writes.
-- [ ] Resolve module bases and pointer chains with checked arithmetic.
-- [ ] Handle invalid addresses, partial operations, and process exit.
-- [ ] Minimize process access rights and test cleanup and failure behavior.
-- [ ] Build a controlled target with changing health, maximum health, stamina, gold, ammunition, and experience.
-- [ ] Document the target's test-only layout mechanism and add native integration tests.
+- [x] Define the memory service and implement scoped Win32 access.
+- [x] Implement 64-bit addresses and typed primitive reads and writes.
+- [x] Resolve module bases and pointer chains with checked arithmetic.
+- [x] Handle invalid addresses, partial operations, and process exit.
+- [x] Minimize process access rights and test cleanup and failure behavior.
+- [x] Build a controlled target with changing health, maximum health, stamina, gold, ammunition, and experience.
+- [x] Document the target's test-only layout mechanism and add native integration tests.
 
 **Acceptance** · Read and modify the controlled target, validate pointer resolution and supported primitives, and verify that invalid operations and operations after process exit fail safely.
 
+Native execution remains blocked by Windows Application Control.
+
 ## Phase 3 · Modular cheat engine
 
-- [ ] Define cheat, activation result, error, state, cancellation, and game session contracts.
-- [ ] Implement one-time set and increment actions with configurable values.
-- [ ] Implement cancellable value freezes with configurable intervals.
-- [ ] Support toggle, deactivation, and emergency disable-all.
-- [ ] Prevent duplicate execution loops, synchronize lifecycle transitions, and propagate failures.
-- [ ] End active execution on process exit and verify the behaviors against the controlled target.
+- [x] Define cheat, activation result, error, state, cancellation, and game session contracts.
+- [x] Implement one-time set and increment actions with configurable values.
+- [x] Implement cancellable value freezes with configurable intervals.
+- [x] Support toggle, deactivation, and emergency disable-all.
+- [x] Prevent duplicate execution loops, synchronize lifecycle transitions, and propagate failures.
+- [x] End active execution on process exit.
+- [ ] Execute the native controlled-target cheat test.
 
 **Acceptance** · Freeze health, set gold, increment experience, toggle persistent actions, and verify exit cancellation and emergency disable-all without duplicate loops.
 
