@@ -256,7 +256,10 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         Busy = true;
         try
         {
-            await action();
+            // Publish the operation before an action can enter a native dialog's nested message loop.
+            await Task.Yield();
+            if (!_closing)
+                await action();
         }
         catch (OperationCanceledException) when (_closing)
         {
