@@ -63,7 +63,7 @@ public sealed class WindowsProcessCatalog(IDiagnostics? diagnostics = null) : IP
             return DescribeLiveProcess(handle, processId);
         }
         catch (TrainerException error) when (error.InnerException is Win32Exception
-            { NativeErrorCode: AccessDenied or InvalidParameter } native)
+        { NativeErrorCode: AccessDenied or InvalidParameter } native)
         {
             if (native.NativeErrorCode == AccessDenied)
                 diagnostics?.Write(new(DiagnosticLevel.Warning, "process.access.denied", error.Message, processId));
