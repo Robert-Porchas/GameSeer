@@ -2,6 +2,16 @@
 
 Use profiles for data changes in explicitly selected, offline, single-player processes you are authorized to inspect. The [bundled controlled profile](../../profiles/controlled-target.json) is the working example. The [game profile template](../examples/game-profile.template.json) contains invalid placeholders so it stays out of the library until you supply verified target details.
 
+## Use the profile editor
+
+Choose **New profile** in the library while detached. Select **Edit profile** to update a user profile or **Copy profile** to use a bundled profile as a starting point. The editor validates JSON-compatible data before saving. An existing profile keeps its ID. If its file changed while the editor was open, reload before saving again.
+
+Use **Browse** next to **Executable name** to capture the exact file version and SHA-256 fingerprint. Enter one version or fingerprint per line when you have tested multiple builds with the same layout. The editor accepts decimal or `0x` hexadecimal addresses and signed pointer offsets such as `-0x8`. Use comma-separated offsets in traversal order.
+
+Save a draft, attach to the matching process, and click **Preview** in its cheat row. The preview checks the layout, resolves the address, and reads the current typed value. An unverified row can be previewed. Once you have verified it across fresh launches, detach and check **I verified this cheat on fresh launches** in the editor. After the next attachment, preview that row again to enable its actions and game shortcut. The preview is a snapshot. Each action and freeze tick repeats the layout check and verifies the address still matches the preview. If the address moves, preview it again before writing.
+
+The optional per-cheat `verified` field represents the author's attestation. A missing flag or `false` leaves a cheat in preview-only mode. Editing its address, type, value, or action in the editor clears the flag. Editing the profile's executable identity or guard clears every flag. Use the [research guide](cheat-research.md) and [worksheet](../examples/cheat-research-worksheet.md) to record your evidence.
+
 ## Identify the supported build
 
 Start with the executable basename, including `.exe`, and one or more exact file version strings from builds you have tested. GameSeer compares `compatibility.fileVersions` with the executable's Windows file version. If you also supply `compatibility.sha256`, the executable must match a SHA-256 fingerprint from that list as well. SHA-256 entries use 64 hexadecimal digits and are matched without regard to case. Record the executable path, version, and digest in your test notes because distinct builds can share a version string.

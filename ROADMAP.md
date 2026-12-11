@@ -134,3 +134,30 @@ Portable tests validate the bundled profile and the native fixture test uses its
 - [x] Record unresolved limitations and the next enhancement priorities.
 
 **Acceptance** · Launch the two applications, select and attach the controlled target, trigger actions through the UI and a global hotkey, modify a value, toggle a freeze, edit a keybinding, disable all actions, and verify cleanup on target and trainer exit. Record the evidence for each available check and identify remaining manual verification.
+
+## Phase 11 · Consistent Windows CI checkouts
+
+- [x] Reproduce the hosted formatting diagnostics from a clean CRLF checkout.
+- [x] Enforce LF for tracked text and verify that renormalization changes zero existing files.
+- [x] Verify formatting, Release build, tests, and both Windows ZIP variants with the original quality gates.
+- [ ] Observe a hosted run of the correction after an authorized push.
+
+## Phase 12 · Reliability
+
+- [x] Release pending game hotkeys immediately when the session ends.
+- [x] Recheck cancellation before writing after address resolution and start session cleanup during shutdown.
+- [x] Verify suppression of repeated key-down events and activation after release on Windows.
+- [ ] Verify repeat suppression with a physical keyboard.
+- [ ] Verify Explorer tray menu restore and exit interactively.
+
+## Phase 13 · Profile authoring
+
+- [x] Create and edit user profiles and their actions in the WPF application.
+- [x] Capture executable identity, parse typed addresses and offsets, and preserve JSON import/export.
+- [x] Preview typed reads and require the verified flag and a matching previewed address for writes.
+- [x] Validate new features with portable tests and the owned Windows fixture.
+
+## Phase 14 · Research documentation
+
+- [x] Document read-only value and pointer research, executable identity, and the first profile workflow.
+- [x] Provide profile and cheat templates, a worksheet, and troubleshooting and update steps.

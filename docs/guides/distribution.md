@@ -6,7 +6,7 @@ Extract the full portable ZIP into a folder you can write to. Open `GameSeer/Gam
 
 1. Open `TestTarget/Trainer.TestTarget.exe`.
 2. Select **GameSeer Test Target** in GameSeer and attach to the running instance.
-3. Use a configured action such as **Set gold** and watch the fixture update.
+3. Select **Preview** in the **Set gold** row, then select **Apply** and watch the fixture update.
 4. Disable active cheats, then close the fixture and GameSeer.
 
 [Controlled target details](controlled-target.md).
