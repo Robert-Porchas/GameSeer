@@ -133,7 +133,12 @@ public sealed class CheatEngine : IAsyncDisposable
             if (!_session.IsActive)
                 throw new TrainerException("The process session has ended.");
 
-            cheat.Behavior.Execute(_memory, cheat.ResolveAddress(), value);
+            var address = cheat.ResolveAddress();
+            stop.ThrowIfCancellationRequested();
+            if (!_session.IsActive)
+                throw new TrainerException("The process session has ended.");
+
+            cheat.Behavior.Execute(_memory, address, value);
         }
     }
 

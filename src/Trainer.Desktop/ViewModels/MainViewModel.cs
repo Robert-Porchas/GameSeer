@@ -192,9 +192,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         NotifyCommands();
         try
         {
-            await _operation;
-            await _poll;
-            await DetachAsync("Disconnected");
+            await Task.WhenAll(DetachAsync("Disconnected"), _operation, _poll);
         }
         finally
         {

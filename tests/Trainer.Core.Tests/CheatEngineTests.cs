@@ -52,6 +52,23 @@ public sealed class CheatEngineTests
     }
 
     [Fact]
+    public async Task CancellationDuringAddressResolutionPreventsTheWrite()
+    {
+        await using var session = new ProcessSession(new Connection());
+        var memory = new Memory();
+        await using var engine = new CheatEngine(session, memory);
+        using var cancel = new CancellationTokenSource();
+        var cheat = new CheatDefinition("gold", new SetValueCheat(), () =>
+        {
+            cancel.Cancel();
+            return 8;
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => engine.ToggleAsync(cheat, Value, cancel.Token));
+        Assert.Equal(0, memory.Read<int>(8));
+    }
+
+    [Fact]
     public async Task ExitStopsFreezeAndAWriteFailureBecomesVisible()
     {
         var connection = new Connection();

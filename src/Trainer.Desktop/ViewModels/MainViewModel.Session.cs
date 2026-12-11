@@ -140,9 +140,9 @@ internal sealed partial class MainViewModel
         _game = null;
         _exitRegistration.Dispose();
         _hotkeys.ClearGame();
-        await CancelPendingCheatsAsync();
-        if (game is not null)
-            await game.DisposeAsync();
+        var pendingCheats = CancelPendingCheatsAsync();
+        var gameCleanup = game?.DisposeAsync().AsTask() ?? Task.CompletedTask;
+        await Task.WhenAll(pendingCheats, gameCleanup);
 
         foreach (var row in Cheats)
             row.ApplyState(new(CheatState.Inactive), "");
@@ -174,8 +174,7 @@ internal sealed partial class MainViewModel
         NotifyCommands();
         try
         {
-            await CancelPendingCheatsAsync();
-            await game.Engine.DisableAllAsync();
+            await Task.WhenAll(CancelPendingCheatsAsync(), game.Engine.DisableAllAsync());
         }
         finally
         {
@@ -193,16 +192,7 @@ internal sealed partial class MainViewModel
     private sealed record AttachedGame(ProcessSession Session, CheatEngine Engine,
         IReadOnlyDictionary<string, CheatDefinition> Definitions, string Version) : IAsyncDisposable
     {
-        public async ValueTask DisposeAsync()
-        {
-            try
-            {
-                await Engine.DisposeAsync();
-            }
-            finally
-            {
-                await Session.DisposeAsync();
-            }
-        }
+        public ValueTask DisposeAsync() => new(Task.WhenAll(
+            Session.DisposeAsync().AsTask(), Engine.DisposeAsync().AsTask()));
     }
 }
