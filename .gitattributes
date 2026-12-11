@@ -1,0 +1,2 @@
+# Use the same newlines for checked-out text on Windows and Linux.
+* text=auto eol=lf

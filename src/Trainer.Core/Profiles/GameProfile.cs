@@ -35,7 +35,8 @@ public sealed record CheatProfile(
     string Value,
     AddressProfile Address,
     string? Hotkey = null,
-    int? FreezeIntervalMs = null);
+    int? FreezeIntervalMs = null,
+    bool? Verified = null);
 
 public sealed record AddressProfile(
     IReadOnlyList<long> Offsets,

@@ -83,7 +83,8 @@
         "value": { "type": "string", "minLength": 1, "maxLength": 128 },
         "address": { "$ref": "#/$defs/address" },
         "hotkey": { "type": "string", "maxLength": 64, "pattern": "\\S" },
-        "freezeIntervalMs": { "type": "integer", "minimum": 20, "maximum": 60000 }
+        "freezeIntervalMs": { "type": "integer", "minimum": 20, "maximum": 60000 },
+        "verified": { "type": "boolean" }
       },
       "if": { "properties": { "kind": { "const": "freeze" } } },
       "else": { "not": { "required": ["freezeIntervalMs"] } }

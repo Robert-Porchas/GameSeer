@@ -51,6 +51,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <TextBlock Text="Library" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
           <StackPanel Grid.Row="1" Margin="0,14,0,12">
@@ -81,6 +82,11 @@
                     Margin="0,0,6,0" AutomationProperties.Name="Export selected game profile" />
             <Button Content="_Reload" Command="{Binding ReloadCommand}" Style="{StaticResource ActionButton}"
                     AutomationProperties.Name="Reload game library" />
+          </UniformGrid>
+          <UniformGrid Grid.Row="5" Columns="2" Margin="0,6,0,0">
+            <Button Content="New profile" Command="{Binding NewProfileCommand}" Style="{StaticResource ActionButton}"
+                    Margin="0,0,6,0" />
+            <Button Content="{Binding ProfileEditorLabel}" Command="{Binding EditProfileCommand}" Style="{StaticResource ActionButton}" />
           </UniformGrid>
         </Grid>
       </Border>
@@ -207,6 +213,14 @@
                                            Text="{Binding HotkeyText, UpdateSourceTrigger=PropertyChanged}" />
                                 </DockPanel>
                               </StackPanel>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,6,0,0">
+                              <Button Content="Preview" Command="{Binding PreviewCommand}" Style="{StaticResource ActionButton}"
+                                      AutomationProperties.Name="{Binding Name, StringFormat='Preview {0}'}" Margin="0,0,8,4" />
+                              <TextBlock Text="{Binding PreviewText}" Style="{StaticResource MutedText}"
+                                         VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,4" />
+                              <TextBlock Text="{Binding VerificationStatus}" Style="{StaticResource MutedText}"
+                                         VerticalAlignment="Center" Margin="0,0,0,4" />
                             </WrapPanel>
                             <TextBlock Text="{Binding Status, TargetNullValue=''}" Style="{StaticResource OptionalMessage}"
                                        FontSize="12" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />

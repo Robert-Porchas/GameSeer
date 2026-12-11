@@ -1,0 +1,14 @@
+{
+  "id": "replace-with-unique-cheat-id",
+  "name": "Replace with cheat name",
+  "description": "Describe the intended effect and the in-game field it changes.",
+  "kind": "set",
+  "valueType": "REPLACE_WITH_OBSERVED_GAMESEER_DATA_TYPE",
+  "value": "REPLACE_WITH_CONFIGURED_NUMBER_AS_TEXT",
+  "address": {
+    "module": "ReplaceWithLoadedModule.exe",
+    "rootOffset": "REPLACE_WITH_OBSERVED_MODULE_RELATIVE_INTEGER",
+    "offsets": ["REPLACE_WITH_SIGNED_DECIMAL_INTEGER_OFFSETS_OR_USE_AN_EMPTY_ARRAY"]
+  },
+  "verified": false
+}

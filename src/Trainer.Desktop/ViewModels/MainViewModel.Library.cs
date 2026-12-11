@@ -1,11 +1,16 @@
 using System.IO;
+using System.Windows;
 using Microsoft.Win32;
 using Trainer.Core.Profiles;
+using Trainer.Desktop.Views;
 
 namespace Trainer.Desktop.ViewModels;
 
 internal sealed partial class MainViewModel
 {
+    public string ProfileEditorLabel =>
+        SelectedProfile is { } profile && Store().IsEditable(profile) ? "Edit profile" : "Copy profile";
+
     private ProfileStore Store() => new(Path.Combine(AppContext.BaseDirectory, "profiles"), _preferences.ProfileDirectory);
 
     private bool MatchesSearch(object item) => item is LoadedProfile { Profile: var profile } &&
@@ -34,6 +39,7 @@ internal sealed partial class MainViewModel
         Notify(nameof(ActiveProfileName));
         Notify(nameof(ProfileDescription));
         Notify(nameof(ArtworkPath));
+        Notify(nameof(ProfileEditorLabel));
         NotifyCommands();
     }
 
@@ -61,6 +67,21 @@ internal sealed partial class MainViewModel
         var visible = LibraryView.Cast<LoadedProfile>();
         SelectProfile(visible.FirstOrDefault(item => item.Profile.Id == currentId) ?? visible.FirstOrDefault());
         await RefreshProcessesAsync();
+    }
+
+    private async Task EditProfileAsync(LoadedProfile? original)
+    {
+        var store = Store();
+        var canEdit = original is not null && store.IsEditable(original);
+        var model = new ProfileEditorViewModel(original?.Profile, canEdit,
+            profile => canEdit ? store.Update(original!, profile) : store.Create(profile), _shutdown.Token);
+        var editor = new ProfileEditorWindow(model) { Owner = Application.Current.MainWindow };
+        using var closeOnShutdown = _shutdown.Token.Register(() => _dispatcher.BeginInvoke(editor.RequestClose));
+        if (editor.ShowDialog() != true || editor.Result is not { } saved || _closing)
+            return;
+
+        await LoadLibraryAsync(saved.Profile.Id);
+        Feedback = $"Saved {saved.Profile.Name}.";
     }
 
     private async Task ImportProfileAsync()

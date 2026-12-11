@@ -49,18 +49,42 @@ public sealed class SessionHotkeysTests
         Assert.Equal(previous, Assert.Single(service.Registrations).Key);
     }
 
-    [Fact]
-    public async Task ClearingTheGameDiscardsAPendingRegistration()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClearingTheGameReleasesCurrentAndPendingLeasesBeforeTheSaveCompletes(bool saveFails)
     {
         var service = new RecordingService();
         using var registrations = new SessionHotkeys(service);
-        var chord = HotkeyChord.Parse("Ctrl+F1");
-        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var pending = registrations.SetCheatAsync("health", chord, 42, () => { }, () => saving.Task);
-        registrations.ClearGame();
-        saving.SetResult();
-        await pending;
+        var emergency = HotkeyChord.Parse("Ctrl+Shift+F11");
+        var previous = HotkeyChord.Parse("Ctrl+F1");
+        var replacement = HotkeyChord.Parse("Ctrl+F2");
+        await registrations.SetEmergencyAsync(emergency, () => { });
+        await registrations.SetCheatAsync("health", previous, 42, () => { });
 
+        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = registrations.SetCheatAsync("health", replacement, 42, () => { }, () => saving.Task);
+        registrations.ClearGame();
+        Assert.Equal(emergency, Assert.Single(service.Registrations).Key);
+
+        var savingAgain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pendingAgain = registrations.SetCheatAsync("health", replacement, 42, () => { }, () => savingAgain.Task);
+        if (saveFails)
+        {
+            saving.SetException(new IOException("Cannot save settings."));
+            await Assert.ThrowsAsync<IOException>(() => pending);
+        }
+        else
+        {
+            saving.SetResult();
+            await pending;
+        }
+
+        Assert.Equal(42, service.Registrations[replacement]);
+        savingAgain.SetResult();
+        await pendingAgain;
+        Assert.Equal(42, service.Registrations[replacement]);
+        registrations.Dispose();
         Assert.Empty(service.Registrations);
     }
 

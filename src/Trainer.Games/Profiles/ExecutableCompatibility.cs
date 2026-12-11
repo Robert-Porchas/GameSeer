@@ -10,11 +10,20 @@ public sealed record ExecutableIdentity(string FileVersion, string? Sha256);
 
 public static class ExecutableCompatibility
 {
-    public static async Task<ExecutableIdentity> VerifyAsync(string executablePath,
+    public static Task<ExecutableIdentity> VerifyAsync(string executablePath,
         CompatibilityProfile compatibility, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         ArgumentNullException.ThrowIfNull(compatibility);
+        return ReadAsync(executablePath, compatibility, compatibility.Sha256 is not null, cancellationToken);
+    }
+
+    public static Task<ExecutableIdentity> InspectAsync(string executablePath, CancellationToken cancellationToken = default) =>
+        ReadAsync(executablePath, null, includeFingerprint: true, cancellationToken);
+
+    private static async Task<ExecutableIdentity> ReadAsync(string executablePath, CompatibilityProfile? compatibility,
+        bool includeFingerprint, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         cancellationToken.ThrowIfCancellationRequested();
 
         var executableName = Path.GetFileName(executablePath);
@@ -28,20 +37,21 @@ public static class ExecutableCompatibility
             if (string.IsNullOrWhiteSpace(version))
                 throw new TrainerException($"'{executableName}' has no readable file version. Choose a supported executable.");
 
-            if (!compatibility.FileVersions.Contains(version, StringComparer.Ordinal))
+            if (compatibility is not null && !compatibility.FileVersions.Contains(version, StringComparer.Ordinal))
             {
                 var supported = string.Join(", ", compatibility.FileVersions);
                 throw new TrainerException(
                     $"'{executableName}' file version '{version}' is incompatible. Supported versions are {supported}.");
             }
 
-            if (compatibility.Sha256 is not { } fingerprints)
+            if (!includeFingerprint)
                 return new(version, null);
 
             var hash = await SHA256.HashDataAsync(executable, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             var fingerprint = Convert.ToHexString(hash);
-            if (!fingerprints.Contains(fingerprint, StringComparer.OrdinalIgnoreCase))
+            if (compatibility?.Sha256 is { } fingerprints &&
+                !fingerprints.Contains(fingerprint, StringComparer.OrdinalIgnoreCase))
             {
                 throw new TrainerException(
                     $"'{executableName}' has an incompatible SHA-256 fingerprint ({fingerprint}). Choose an approved build.");

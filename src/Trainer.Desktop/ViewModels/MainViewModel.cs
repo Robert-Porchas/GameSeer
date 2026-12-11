@@ -11,6 +11,7 @@ using Trainer.Core.Models;
 using Trainer.Core.Profiles;
 using Trainer.Core.Settings;
 using Trainer.Desktop.Services;
+using Trainer.Games.Profiles;
 using Trainer.Windows.Processes;
 
 namespace Trainer.Desktop.ViewModels;
@@ -59,6 +60,9 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         DetachCommand = Command(() => RunBusyAsync(() => DetachAsync("Disconnected")), () => !Busy && _game is not null);
         ReloadCommand = Command(() => RunBusyAsync(() => LoadLibraryAsync()), () => CanChangeProfile);
         ImportCommand = Command(() => RunBusyAsync(ImportProfileAsync), () => CanChangeProfile);
+        NewProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(null)), () => CanChangeProfile);
+        EditProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(SelectedProfile)),
+            () => CanChangeProfile && SelectedProfile is not null);
         ExportCommand = Command(() => RunBusyAsync(ExportProfileAsync), () => !Busy && SelectedProfile is not null);
         DisableAllCommand = Command(DisableAllAsync, () => _game is not null);
         ChooseProfileDirectoryCommand = Command(ChooseProfileDirectoryAsync, () => CanChangeProfile);
@@ -82,6 +86,8 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     public ICommand DetachCommand { get; }
     public ICommand ReloadCommand { get; }
     public ICommand ImportCommand { get; }
+    public ICommand NewProfileCommand { get; }
+    public ICommand EditProfileCommand { get; }
     public ICommand ExportCommand { get; }
     public ICommand DisableAllCommand { get; }
     public ICommand ChooseProfileDirectoryCommand { get; }
@@ -192,9 +198,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         NotifyCommands();
         try
         {
-            await _operation;
-            await _poll;
-            await DetachAsync("Disconnected");
+            await Task.WhenAll(DetachAsync("Disconnected"), _operation, _poll);
         }
         finally
         {
@@ -217,8 +221,11 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
             return;
 
         var active = game.Engine.GetStatus(row.Profile.Id).State == CheatState.Active;
+        if (!active && !row.CanWrite)
+            return;
+
         var value = CheatValue.Parse(row.Profile.ValueType, active ? row.Profile.Value : row.ValueText);
-        var definition = game.Definitions[row.Profile.Id];
+        var definition = ProfileCheats.RequirePreview(game.Definitions[row.Profile.Id], row.Preview);
         var requests = _cheatRequests.Token;
         var pending = Task.Run(() => game.Engine.ToggleAsync(definition, value, requests), requests);
         _pendingCheats.Add(pending);
@@ -241,6 +248,12 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
             return;
 
         row.ApplyState(game.Engine.GetStatus(row.Profile.Id), result.Message);
+        if (!result.Succeeded)
+        {
+            row.UpdatePreview(null);
+            await _hotkeys.SetCheatAsync(row.Profile.Id, null, game.Session.Process.Id, () => { });
+        }
+
         ShowFeedback($"{row.Name} · {result.Message}", notify: true);
         if (_preferences.SoundsEnabled && result.Succeeded)
             (result.IsActive || !row.IsToggle ? System.Media.SystemSounds.Asterisk : System.Media.SystemSounds.Beep).Play();

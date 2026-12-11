@@ -107,7 +107,7 @@ internal sealed partial class MainViewModel
                 _shutdown.Token).ConfigureAwait(false);
             var memory = new WindowsMemoryService(session, _log);
             var definitions = ProfileCheats.Create(profile, candidate, memory);
-            return new(session, new CheatEngine(session, memory, _log), definitions, identity.FileVersion);
+            return new(session, new CheatEngine(session, memory, _log), definitions, memory, identity.FileVersion);
         }
         catch
         {
@@ -140,12 +140,15 @@ internal sealed partial class MainViewModel
         _game = null;
         _exitRegistration.Dispose();
         _hotkeys.ClearGame();
-        await CancelPendingCheatsAsync();
-        if (game is not null)
-            await game.DisposeAsync();
+        var pendingCheats = CancelPendingCheatsAsync();
+        var gameCleanup = game?.DisposeAsync().AsTask() ?? Task.CompletedTask;
+        await Task.WhenAll(pendingCheats, gameCleanup);
 
         foreach (var row in Cheats)
+        {
             row.ApplyState(new(CheatState.Inactive), "");
+            row.UpdatePreview(null);
+        }
         SessionStatus = message;
         if (game is not null && !_closing)
             ShowFeedback(message, notify: true);
@@ -174,8 +177,7 @@ internal sealed partial class MainViewModel
         NotifyCommands();
         try
         {
-            await CancelPendingCheatsAsync();
-            await game.Engine.DisableAllAsync();
+            await Task.WhenAll(CancelPendingCheatsAsync(), game.Engine.DisableAllAsync());
         }
         finally
         {
@@ -190,19 +192,50 @@ internal sealed partial class MainViewModel
         ShowFeedback("All persistent cheats disabled.", notify: true);
     }
 
-    private sealed record AttachedGame(ProcessSession Session, CheatEngine Engine,
-        IReadOnlyDictionary<string, CheatDefinition> Definitions, string Version) : IAsyncDisposable
+    public Task PreviewCheatAsync(CheatRow row) =>
+        CanExecuteCheats ? RunBusyAsync(() => ReadPreviewAsync(row)) : Task.CompletedTask;
+
+    private async Task ReadPreviewAsync(CheatRow row)
     {
-        public async ValueTask DisposeAsync()
+        if (_closing || _disablingAll || row.IsActive || _game is not { Session.IsActive: true } game || !Cheats.Contains(row) ||
+            SelectedProfile is not { Profile: var profile })
+            return;
+
+        row.UpdatePreview(null);
+        await _hotkeys.SetCheatAsync(row.Profile.Id, null, game.Session.Process.Id, () => { });
+        var requests = _cheatRequests.Token;
+        var pending = Task.Run(() => ProfileCheats.Preview(row.Profile, game.Definitions[row.Profile.Id], game.Memory),
+            requests);
+        _pendingCheats.Add(pending);
+        try
         {
-            try
-            {
-                await Engine.DisposeAsync();
-            }
-            finally
-            {
-                await Session.DisposeAsync();
-            }
+            var preview = await pending;
+            if (_closing || _game != game || !game.Session.IsActive || requests.IsCancellationRequested)
+                return;
+
+            row.UpdatePreview(preview);
+            await RegisterCheatHotkeyAsync(game, profile, row);
         }
+        catch (OperationCanceledException) when (requests.IsCancellationRequested)
+        {
+            // Detachment or Disable all may cancel a queued read.
+        }
+        catch (TrainerException error)
+        {
+            if (_game == game && !_closing)
+                Report(error);
+        }
+        finally
+        {
+            _pendingCheats.Remove(pending);
+        }
+    }
+
+    private sealed record AttachedGame(ProcessSession Session, CheatEngine Engine,
+        IReadOnlyDictionary<string, CheatDefinition> Definitions, WindowsMemoryService Memory, string Version)
+        : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => new(Task.WhenAll(
+            Session.DisposeAsync().AsTask(), Engine.DisposeAsync().AsTask()));
     }
 }

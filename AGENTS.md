@@ -24,11 +24,11 @@ dotnet test PersonalTrainer.sln --no-build
 dotnet format PersonalTrainer.sln --no-restore --verify-no-changes
 ```
 
-Run portable tests on Linux when practical. A Windows x64 host is required to execute Win32 and WPF paths. A .NET Windows SDK invoked from WSL can provide native execution when Windows interop works. Record actual commands, passed and failed tests, skips, and remaining manual checks in `PROGRESS.md`. Include tests for changed behavior, especially disposal, cancellation, configuration validation, and repeated attachment.
+Git checks out text using LF on all hosts. When reviewing a formatting failure, check `git ls-files --eol` and reproduce it in a fresh checkout. Run portable tests on Linux when practical. A Windows x64 host is required to execute Win32 and WPF paths. A .NET Windows SDK invoked from WSL can provide native execution when Windows interop works. Record actual commands, passed and failed tests, skips, and remaining manual checks in `PROGRESS.md`. Include tests for changed behavior, especially disposal, cancellation, configuration validation, and repeated attachment.
 
 ## Game support
 
-Begin with target identity, verified compatible builds, and observed state layout. Exercise the profile across separate launches. Keep profile input data-only and validate it before activation. Implement custom behavior in the game integration layer only when the shared cheat types are insufficient. Use the controlled target and authoring templates when real-game evidence is unavailable. Record all verified versions and sources for offsets or other target-specific values. Follow the [authoring guide](docs/guides/profile-authoring.md) and run the [Windows verification checklist](docs/guides/windows-verification.md).
+Begin with target identity, verified compatible builds, and observed state layout. Exercise the profile across separate launches. Keep profile input data-only and validate it before activation. Implement custom behavior in the game integration layer only when the shared cheat types are insufficient. Use the controlled target and authoring templates when real-game evidence is unavailable. Record all verified versions and sources for offsets or other target-specific values. Keep new cheat drafts unverified and require a successful read-only preview in each attached session before enabling writes. Follow the [authoring guide](docs/guides/profile-authoring.md) and run the [Windows verification checklist](docs/guides/windows-verification.md).
 
 ## Git and recovery
 

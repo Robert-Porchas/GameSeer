@@ -17,6 +17,20 @@ public sealed class ProfileBindingTests
         Assert.Contains(profile.Cheats, cheat => cheat.Kind == CheatKind.Freeze);
         Assert.Contains(profile.Cheats, cheat => cheat.Kind == CheatKind.Set);
         Assert.Contains(profile.Cheats, cheat => cheat.Kind == CheatKind.Increment);
+        Assert.All(profile.Cheats, cheat => Assert.True(cheat.Verified));
+    }
+
+    [Fact]
+    public void AuthorizingAnActionRequiresTheSameAddressAsItsPreview()
+    {
+        ulong address = 0x1040;
+        var action = new CheatDefinition("health", new SetValueCheat(), () => address);
+        Assert.Throws<TrainerException>(() => ProfileCheats.RequirePreview(action, null).ResolveAddress());
+
+        var authorized = ProfileCheats.RequirePreview(action, new CheatPreview(address, "72"));
+        Assert.Equal(address, authorized.ResolveAddress());
+        address = 0x1050;
+        Assert.Contains("address changed", Assert.Throws<TrainerException>(() => authorized.ResolveAddress()).Message);
     }
 
     [Fact]
@@ -34,8 +48,9 @@ public sealed class ProfileBindingTests
         memory.Marker = 47;
         var definitions = ProfileCheats.Create(profile, candidate, memory);
         Assert.Equal(0x1040UL, definitions[cheat.Id].ResolveAddress());
+        Assert.Equal(new CheatPreview(0x1040, "72"), ProfileCheats.Preview(cheat, definitions[cheat.Id], memory));
         memory.Marker = 48;
-        Assert.Throws<TrainerException>(() => definitions[cheat.Id].ResolveAddress());
+        Assert.Throws<TrainerException>(() => ProfileCheats.Preview(cheat, definitions[cheat.Id], memory));
         Assert.Equal(0, memory.WriteCount);
     }
 
@@ -46,6 +61,9 @@ public sealed class ProfileBindingTests
 
         public T Read<T>(ulong address) where T : unmanaged
         {
+            if (address == 0x1040UL)
+                return (T)(object)72;
+
             Assert.Equal(0x1010UL, address);
             return (T)(object)Marker;
         }

@@ -15,6 +15,9 @@ public sealed class ProfileStore(string builtInDirectory, string userDirectory)
     private const int MaxJsonDepth = 24;
     private const string FixtureExecutable = "Trainer.TestTarget.exe";
 
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private static readonly Lock UpdateGate = new();
     private static readonly Lazy<JsonSchema> Schema = new(LoadSchema);
     private static readonly JsonDocumentOptions DocumentOptions = new()
     {
@@ -42,9 +45,8 @@ public sealed class ProfileStore(string builtInDirectory, string userDirectory)
     {
         var profiles = new Dictionary<string, LoadedProfile>(StringComparer.Ordinal);
         var errors = new List<ProfileLoadError>();
-        var pathComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
-        foreach (var directory in new[] { _builtInDirectory, _userDirectory }.Distinct(pathComparer))
+        foreach (var directory in new[] { _builtInDirectory, _userDirectory }.Distinct(PathComparer))
         {
             foreach (var path in GetProfilePaths(directory, errors))
             {
@@ -67,25 +69,76 @@ public sealed class ProfileStore(string builtInDirectory, string userDirectory)
         return new(profiles.Values.ToArray(), errors.AsReadOnly());
     }
 
-    public LoadedProfile Import(string inputPath)
-    {
-        var profile = Read(inputPath);
-        var targetPath = Path.Combine(_userDirectory, $"profile-{profile.Id}.json");
-        if (File.Exists(targetPath) || Load().Profiles.Any(loaded => loaded.Profile.Id == profile.Id))
-            throw new TrainerException($"Profile ID '{profile.Id}' is already in the library.");
+    public LoadedProfile Import(string inputPath) => Create(Read(inputPath));
 
+    public LoadedProfile Create(GameProfile profile)
+    {
         var bytes = Serialize(profile);
+        var targetPath = Path.Combine(_userDirectory, $"profile-{profile.Id}.json");
         try
         {
+            if (UserDirectoryIsBuiltIn())
+                throw new TrainerException("Choose a user profile folder separate from the bundled profiles before saving.");
+
+            if (File.Exists(targetPath) || Load().Profiles.Any(loaded => loaded.Profile.Id == profile.Id))
+                throw new TrainerException($"Profile ID '{profile.Id}' is already in the library.");
+
             Directory.CreateDirectory(_userDirectory);
             WriteAtomically(targetPath, bytes, overwrite: false);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            throw new TrainerException($"Could not import '{profile.Id}'. {error.Message}", error);
+            throw new TrainerException($"Could not create profile '{profile.Id}'. {error.Message}", error);
         }
 
         return new(profile, targetPath);
+    }
+
+    public bool IsEditable(LoadedProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        try
+        {
+            var path = Path.GetFullPath(profile.SourcePath);
+            return PathComparer.Equals(Path.GetDirectoryName(path), _userDirectory) &&
+                string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase) &&
+                !UserDirectoryIsBuiltIn() && new FileInfo(path).LinkTarget is null;
+        }
+        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    public LoadedProfile Update(LoadedProfile original, GameProfile replacement)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(replacement);
+        if (!string.Equals(original.Profile.Id, replacement.Id, StringComparison.Ordinal))
+            throw new TrainerException("An existing profile ID cannot be changed. Create a new profile with the new ID.");
+
+        var expected = Serialize(original.Profile);
+        var bytes = Serialize(replacement);
+        lock (UpdateGate)
+        {
+            if (!IsEditable(original))
+                throw new TrainerException("Only regular profile files in the user profile folder can be edited. Create a copy with a new ID.");
+
+            var path = Path.GetFullPath(original.SourcePath);
+            try
+            {
+                var current = JsonSerializer.SerializeToUtf8Bytes(Read(path), SerializerOptions);
+                if (!current.AsSpan().SequenceEqual(expected))
+                    throw new TrainerException("This profile changed on disk. Reload it before saving your edits.");
+
+                WriteAtomically(path, bytes, overwrite: true);
+                return new(replacement, path);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                throw new TrainerException($"Could not update profile '{replacement.Id}'. {error.Message}", error);
+            }
+        }
     }
 
     public void Export(GameProfile game, string outputPath)
@@ -101,6 +154,8 @@ public sealed class ProfileStore(string builtInDirectory, string userDirectory)
             throw new TrainerException($"Could not export '{game.Id}'. {error.Message}", error);
         }
     }
+
+    public static void Validate(GameProfile profile) => _ = Serialize(profile);
 
     public static GameProfile Read(string path)
     {
@@ -130,6 +185,7 @@ public sealed class ProfileStore(string builtInDirectory, string userDirectory)
 
     private static byte[] Serialize(GameProfile profile)
     {
+        ArgumentNullException.ThrowIfNull(profile);
         try
         {
             var bytes = JsonSerializer.SerializeToUtf8Bytes(profile, SerializerOptions);
@@ -246,6 +302,21 @@ public sealed class ProfileStore(string builtInDirectory, string userDirectory)
         if (address.Provider is not null &&
             !string.Equals(executableName, FixtureExecutable, StringComparison.OrdinalIgnoreCase))
             throw new TrainerException($"The fixture address provider is reserved for {FixtureExecutable}.");
+    }
+
+    private bool UserDirectoryIsBuiltIn() => PathComparer.Equals(_builtInDirectory, _userDirectory) ||
+        PathComparer.Equals(ResolveDirectory(new DirectoryInfo(_builtInDirectory)),
+            ResolveDirectory(new DirectoryInfo(_userDirectory)));
+
+    private static string ResolveDirectory(DirectoryInfo directory)
+    {
+        if (directory.Parent is not { } parent)
+            return directory.FullName;
+
+        if (directory.Exists && directory.ResolveLinkTarget(returnFinalTarget: true) is DirectoryInfo target)
+            return ResolveDirectory(target);
+
+        return Path.Combine(ResolveDirectory(parent), directory.Name);
     }
 
     private static string[] GetProfilePaths(string directory, List<ProfileLoadError> errors)

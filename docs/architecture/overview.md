@@ -21,6 +21,8 @@ One-time actions complete after modifying a value. Persistent actions use a canc
 
 Profiles are versioned, declarative JSON. Validation checks syntax, schema version, executable and compatibility metadata, and allowed cheat configuration. Game-specific code lives in a shipped integration and uses the same lifecycle contracts as reusable cheat behaviors. The repository-owned target provides a documented way to exercise these contracts with known values.
 
+The WPF editor saves new or revised profiles through the same validation and atomic storage used for imports. A cheat's optional verification flag records an author's attestation. The desktop requires both the attestation and a typed read-only preview in the current session before enabling an action or its shortcut. Writes resolve and guard the address again and must match the preview. A move stops the action or freeze until a new preview succeeds.
+
 ## Local state and hotkeys
 
 The settings store atomically replaces a versioned per-user JSON file. Reassigning a live hotkey reserves the replacement while the previous binding stays active until persistence succeeds. Game bindings check the foreground PID and are released when their session ends. The emergency shortcut remains available with the application open. The Windows adapter owns registration leases on the WPF dispatcher thread.

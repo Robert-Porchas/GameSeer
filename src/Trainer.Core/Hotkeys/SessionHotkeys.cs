@@ -3,6 +3,7 @@ namespace Trainer.Core.Hotkeys;
 public sealed class SessionHotkeys(IHotkeyService service) : IDisposable
 {
     private readonly Dictionary<string, Registration> _cheats = new(StringComparer.Ordinal);
+    private readonly HashSet<Registration> _pendingGame = new(ReferenceEqualityComparer.Instance);
     private Registration? _emergency;
     private int _gameRevision;
     private bool _disposed;
@@ -14,18 +15,17 @@ public sealed class SessionHotkeys(IHotkeyService service) : IDisposable
     public Task SetCheatAsync(string id, HotkeyChord? chord, int processId, Action activate, Func<Task>? persist = null)
     {
         _cheats.TryGetValue(id, out var current);
-        var revision = _gameRevision;
         return ChangeAsync(current, chord, processId, activate, persist, replacement =>
         {
             if (replacement is null)
                 _cheats.Remove(id);
             else
                 _cheats[id] = replacement;
-        }, () => revision == _gameRevision);
+        }, _gameRevision);
     }
 
     private async Task ChangeAsync(Registration? current, HotkeyChord? chord, int? processId,
-        Action activate, Func<Task>? persist, Action<Registration?> apply, Func<bool>? scopeIsCurrent = null)
+        Action activate, Func<Task>? persist, Action<Registration?> apply, int? gameRevision = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (current?.Chord == chord && current?.ProcessId == processId)
@@ -46,6 +46,8 @@ public sealed class SessionHotkeys(IHotkeyService service) : IDisposable
                     activate();
             }, processId);
             pending = new Registration(value, processId, handle);
+            if (gameRevision is not null)
+                _pendingGame.Add(pending);
         }
 
         try
@@ -53,27 +55,32 @@ public sealed class SessionHotkeys(IHotkeyService service) : IDisposable
             if (persist is not null)
                 await persist();
 
-            if (_disposed || scopeIsCurrent?.Invoke() == false)
+            if (_disposed || (gameRevision is { } revision && revision != _gameRevision))
                 return;
 
             current?.Handle.Dispose();
             apply(pending);
             armed = true;
+            if (pending is not null)
+                _pendingGame.Remove(pending);
             pending = null;
         }
         finally
         {
-            pending?.Handle.Dispose();
+            // ClearGame may already have released this specific lease during persistence.
+            if (pending is not null && (gameRevision is null || _pendingGame.Remove(pending)))
+                pending.Handle.Dispose();
         }
     }
 
     public void ClearGame()
     {
         _gameRevision++;
-        foreach (var registration in _cheats.Values)
+        foreach (var registration in _cheats.Values.Concat(_pendingGame))
             registration.Handle.Dispose();
 
         _cheats.Clear();
+        _pendingGame.Clear();
     }
 
     public void Dispose()

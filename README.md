@@ -24,8 +24,8 @@ Start `src/Trainer.Desktop/bin/Debug/net10.0-windows/GameSeer.exe` on Windows x6
 ## Use the controlled target
 
 1. Start GameSeer and the fixture, then select **GameSeer Test Target**. Choose its detected PID and select **Attach**.
-2. Set a value in a cheat row and select **Apply**, or switch **Freeze health** on. The fixture's **Step** and **Auto-step** controls let you observe the changes.
-3. With the fixture in the foreground, press `Ctrl+F1` to toggle health or `Ctrl+F2` to set gold. Edit the shortcut field and save to change either binding.
+2. Select **Preview** on the cheat row you want to use. Set a value in the row and select **Apply**, or switch **Freeze health** on. The fixture's **Step** and **Auto-step** controls let you observe the changes.
+3. After previewing the corresponding rows, bring the fixture to the foreground and press `Ctrl+F1` to toggle health or `Ctrl+F2` to set gold. Edit the shortcut field and save to change either binding.
 4. Use **Disable all cheats** or `Ctrl+Shift+F11` to stop freezes. The detach and exit paths release session resources.
 
 Settings default to `%LOCALAPPDATA%\GameSeer\settings.json`, with user profiles in its `profiles` subfolder. The profile folder can be changed in **Settings**. Import and export use JSON profile files. Keep any artwork next to the profile.
@@ -42,8 +42,10 @@ Settings default to `%LOCALAPPDATA%\GameSeer\settings.json`, with user profiles 
 | `profiles/`, `schemas/` | Bundled profiles and validation schemas |
 | `scripts/`, `.github/workflows/` | Local packaging and Windows CI |
 
-The supported platform is native Windows x64. Compatibility uses exact executable file versions, an optional SHA-256 allowlist, and a target layout check. Configured shortcuts may be reserved by Windows or another application. See the [profile authoring guide](docs/guides/profile-authoring.md) for extending the catalog.
+The supported platform is native Windows x64. Compatibility uses exact executable file versions, an optional SHA-256 allowlist, and a target layout check. Configured shortcuts may be reserved by Windows or another application. Choose **New profile** to add configuration-based cheats, or **Copy profile** to practice with the bundled fixture. Save newly researched cheats as unverified, attach to the target, and preview their readings across fresh launches. Edit the profile to mark cheats you have verified. Repeat the preview when you attach before applying a cheat. [Profile editor and JSON fields](docs/guides/profile-authoring.md).
 
+- [Research your first cheat](docs/guides/cheat-research.md)
+- [Reusable research worksheet](docs/examples/cheat-research-worksheet.md)
 - [Controlled target](docs/guides/controlled-target.md)
 - [Windows verification checklist](docs/guides/windows-verification.md)
 - [Architecture overview](docs/architecture/overview.md)

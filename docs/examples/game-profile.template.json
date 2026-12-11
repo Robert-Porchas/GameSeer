@@ -22,6 +22,7 @@
       "name": "Replace with cheat name",
       "description": "Describe the effect and when it is appropriate to use.",
       "kind": "set",
+      "verified": false,
       "valueType": "REPLACE_WITH_MEASURED_NUMERIC_TYPE",
       "value": "REPLACE_WITH_CONFIGURED_NUMBER_AS_TEXT",
       "address": {
