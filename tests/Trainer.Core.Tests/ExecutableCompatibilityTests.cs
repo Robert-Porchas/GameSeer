@@ -22,6 +22,16 @@ public sealed class ExecutableCompatibilityTests
     }
 
     [Fact]
+    public async Task InspectionReturnsTheActualVersionAndFingerprint()
+    {
+        var expected = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(ImagePath)));
+
+        var identity = await ExecutableCompatibility.InspectAsync(ImagePath);
+
+        Assert.Equal(new ExecutableIdentity(FileVersion, expected), identity);
+    }
+
+    [Fact]
     public async Task AcceptsMatchingFingerprintRegardlessOfLetterCase()
     {
         var expected = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(ImagePath)));
