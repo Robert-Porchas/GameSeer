@@ -148,7 +148,8 @@ Portable tests validate the bundled profile and the native fixture test uses its
 - [x] Recheck cancellation before writing after address resolution and start session cleanup during shutdown.
 - [x] Verify suppression of repeated key-down events and activation after release on Windows.
 - [ ] Verify repeat suppression with a physical keyboard.
-- [ ] Verify Explorer tray menu restore and exit interactively.
+- [x] Verify restore and exit through the real GameSeer menu after a simulated tray notification.
+- [ ] Verify clicking the icon from the Explorer notification area interactively.
 
 ## Phase 13 · Profile authoring
 
