@@ -73,6 +73,7 @@ public sealed class ProfileStoreTests : IDisposable
         Assert.Equal("18446744073709551615", cheat.Value);
         Assert.Equal([-8L, 0L], cheat.Address.Offsets);
         Assert.Equal("Ctrl+Shift+F1", cheat.Hotkey);
+        Assert.Null(cheat.Verified);
     }
 
     [Theory]
@@ -89,6 +90,7 @@ public sealed class ProfileStoreTests : IDisposable
     [InlineData("\"valueType\": \"uint64\"", "\"valueType\": \"UInt64\"", "valueType")]
     [InlineData("\"value\": \"18446744073709551615\"", "\"value\": 1", "value")]
     [InlineData("\"value\": \"18446744073709551615\"", "\"value\": \"-1\"", "numeric range")]
+    [InlineData("\"hotkey\": \"Ctrl+Shift+F1\"", "\"hotkey\": \"Ctrl+Shift+F1\", \"verified\": \"true\"", "verified")]
     [InlineData("\"name\": \"Sample\"", "\"name\": \"\\uD800\"", "invalid profile JSON")]
     [InlineData("\"hotkey\": \"Ctrl+Shift+F1\"", "\"hotkey\": \"F12\"", "F12")]
     [InlineData("\"hotkey\": \"Ctrl+Shift+F1\"", "\"hotkey\": \"Ctrl+Shift+F1\", \"freezeIntervalMs\": 50", "schema v1")]
@@ -219,6 +221,108 @@ public sealed class ProfileStoreTests : IDisposable
         Assert.Throws<TrainerException>(() => library.Export(imported.Profile with { SchemaVersion = 2 }, output));
         Assert.Equal(content, File.ReadAllText(output));
         Assert.Empty(Directory.GetFiles(UserDirectory, "*.tmp"));
+    }
+
+    [Fact]
+    public void CreatesValidUserProfilesAndPreservesVerificationStatusThroughUpdatesAndExport()
+    {
+        var sample = ProfileStore.Read(Write(_directory, "input.json", ModuleProfile));
+        var cheat = Assert.Single(sample.Cheats);
+        var draft = sample with { Cheats = [cheat with { Verified = false }] };
+        var store = Store;
+
+        ProfileStore.Validate(draft);
+        Assert.Throws<TrainerException>(() => ProfileStore.Validate(draft with { Cheats = [] }));
+        var created = store.Create(draft);
+        Assert.Equal(Path.Combine(UserDirectory, "profile-sample.json"), created.SourcePath);
+        Assert.True(store.IsEditable(created));
+        Assert.False(Assert.Single(ProfileStore.Read(created.SourcePath).Cheats).Verified);
+        Assert.Throws<TrainerException>(() => store.Create(draft));
+
+        var updated = store.Update(created, draft with { Cheats = [cheat with { Verified = true }] });
+        Assert.Equal(created.SourcePath, updated.SourcePath);
+        var output = Path.Combine(_directory, "export.json");
+        store.Export(updated.Profile, output);
+        Assert.True(Assert.Single(ProfileStore.Read(updated.SourcePath).Cheats).Verified);
+        Assert.True(Assert.Single(ProfileStore.Read(output).Cheats).Verified);
+        Assert.Empty(Directory.GetFiles(UserDirectory, "*.tmp"));
+    }
+
+    [Fact]
+    public void UpdatePreservesTheIdAndAllowsFormattingOnlyDifferencesOnDisk()
+    {
+        var path = Write(UserDirectory, "observed.json", ModuleProfile);
+        var store = Store;
+        var original = Assert.Single(store.Load().Profiles);
+
+        File.WriteAllText(path, "\n" + ModuleProfile + "\n");
+        Assert.Throws<TrainerException>(() => store.Update(original, original.Profile with { Id = "new-id" }));
+        Assert.Throws<TrainerException>(() => store.Update(original, original.Profile with { Cheats = [] }));
+        Assert.Equal("Sample", ProfileStore.Read(path).Name);
+
+        var updated = store.Update(original, original.Profile with { Name = "Updated" });
+        Assert.Equal(path, updated.SourcePath);
+        Assert.Equal(original.Profile.Id, ProfileStore.Read(path).Id);
+        Assert.Equal("Updated", ProfileStore.Read(path).Name);
+    }
+
+    [Fact]
+    public void RejectsAStaleUpdateWithoutOverwritingTheNewerProfile()
+    {
+        var path = Write(UserDirectory, "observed.json", ModuleProfile);
+        var original = Assert.Single(Store.Load().Profiles);
+        File.WriteAllText(path, ModuleProfile.Replace("\"Sample\"", "\"Newer from disk\"", StringComparison.Ordinal));
+
+        var error = Assert.Throws<TrainerException>(() => Store.Update(original, original.Profile with { Name = "Stale" }));
+
+        Assert.Contains("Reload", error.Message, StringComparison.Ordinal);
+        Assert.Equal("Newer from disk", ProfileStore.Read(path).Name);
+    }
+
+    [Fact]
+    public async Task ConcurrentUpdatesFromTheSameSnapshotSaveOnlyOnce()
+    {
+        Write(UserDirectory, "observed.json", ModuleProfile);
+        var original = Assert.Single(Store.Load().Profiles);
+
+        var results = await Task.WhenAll(Task.Run(() => Save("First")), Task.Run(() => Save("Second")));
+
+        var saved = Assert.Single(results.OfType<LoadedProfile>());
+        Assert.Equal(saved.Profile.Name, ProfileStore.Read(original.SourcePath).Name);
+
+        LoadedProfile? Save(string name)
+        {
+            try
+            {
+                return Store.Update(original, original.Profile with { Name = name });
+            }
+            catch (TrainerException error)
+            {
+                Assert.Contains("Reload", error.Message, StringComparison.Ordinal);
+                return null;
+            }
+        }
+    }
+
+    [Fact]
+    public void RejectsEditingBuiltInAndOutsideProfilesEvenWhenDirectoriesCoincide()
+    {
+        var path = Write(BuiltInDirectory, "sample.json", ModuleProfile);
+        var profile = ProfileStore.Read(path);
+        var bundled = new LoadedProfile(profile, path);
+        var store = Store;
+        var sharedDirectoryStore = new ProfileStore(BuiltInDirectory, Path.Combine(BuiltInDirectory, "."));
+        var outsideFile = Write(Path.Combine(UserDirectory, "..", "outside"), "sample.json", ModuleProfile);
+        var outside = new LoadedProfile(profile, outsideFile);
+
+        Assert.False(store.IsEditable(outside));
+        Assert.False(store.IsEditable(bundled));
+        Assert.False(sharedDirectoryStore.IsEditable(bundled));
+        Assert.Throws<TrainerException>(() => store.Update(outside, profile with { Name = "Outside" }));
+        Assert.Throws<TrainerException>(() => sharedDirectoryStore.Update(bundled, profile with { Name = "Bundled" }));
+        Assert.Throws<TrainerException>(() => sharedDirectoryStore.Create(profile with { Id = "new" }));
+        Assert.Equal("Sample", ProfileStore.Read(path).Name);
+        Assert.Equal("Sample", ProfileStore.Read(outsideFile).Name);
     }
 
     [Fact]
