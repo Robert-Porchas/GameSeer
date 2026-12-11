@@ -7,8 +7,20 @@ using Trainer.Games.Fixture;
 
 namespace Trainer.Games.Profiles;
 
+public sealed record CheatPreview(ulong Address, string Value);
+
 public static class ProfileCheats
 {
+    public static CheatPreview Preview(CheatProfile cheat, CheatDefinition definition, IMemoryService memory)
+    {
+        if (cheat.Id != definition.Id)
+            throw new ArgumentException("The preview definition must match the cheat.", nameof(definition));
+
+        var type = CheatValue.Parse(cheat.ValueType, cheat.Value);
+        var address = definition.ResolveAddress();
+        return new CheatPreview(address, type.ReadText(memory, address));
+    }
+
     public static IReadOnlyDictionary<string, CheatDefinition> Create(GameProfile profile,
         ProcessCandidate process, IMemoryService memory)
     {

@@ -34,6 +34,7 @@ public abstract class CheatValue
 
     public abstract void Write(IMemoryService memory, ulong address);
     public abstract void Increment(IMemoryService memory, ulong address);
+    public abstract string ReadText(IMemoryService memory, ulong address);
 
     private static CheatValue Parse<T>(MemoryValueType type, string text, NumberStyles style = NumberStyles.Integer)
         where T : unmanaged, INumberBase<T>
@@ -55,6 +56,16 @@ public abstract class CheatValue
         {
             ArgumentNullException.ThrowIfNull(memory);
             memory.Write(address, value);
+        }
+
+        public override string ReadText(IMemoryService memory, ulong address)
+        {
+            ArgumentNullException.ThrowIfNull(memory);
+            var current = memory.Read<T>(address);
+            if (!T.IsFinite(current))
+                throw new TrainerException($"The current {Type} value is non-finite.");
+
+            return current.ToString(null, CultureInfo.InvariantCulture);
         }
 
         public override void Increment(IMemoryService memory, ulong address)

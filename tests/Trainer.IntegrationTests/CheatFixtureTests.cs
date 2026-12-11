@@ -26,6 +26,10 @@ public sealed class CheatFixtureTests
         var health = definitions["freeze-health"];
         var gold = definitions["set-gold"];
         var xp = definitions["add-experience"];
+        var draft = profile.Cheats.Single(cheat => cheat.Id == gold.Id) with { Verified = false };
+        var preview = ProfileCheats.Preview(draft, gold, memory);
+        Assert.Equal("25", preview.Value);
+        Assert.Equal(25, (await fixture.GetStateAsync()).Gold);
         Assert.True((await engine.ToggleAsync(gold, CheatValue.Parse(MemoryValueType.Int32, "200"))).Succeeded);
         Assert.True((await engine.ToggleAsync(xp, CheatValue.Parse(MemoryValueType.Int64, "500"))).Succeeded);
         var state = await fixture.GetStateAsync();
