@@ -192,28 +192,42 @@ internal sealed partial class MainViewModel
         ShowFeedback("All persistent cheats disabled.", notify: true);
     }
 
-    public async Task PreviewCheatAsync(CheatRow row)
+    public Task PreviewCheatAsync(CheatRow row) =>
+        CanExecuteCheats ? RunBusyAsync(() => ReadPreviewAsync(row)) : Task.CompletedTask;
+
+    private async Task ReadPreviewAsync(CheatRow row)
     {
-        if (!CanExecuteCheats || row.IsActive || _game is not { } game || !Cheats.Contains(row) ||
+        if (_closing || _disablingAll || row.IsActive || _game is not { Session.IsActive: true } game || !Cheats.Contains(row) ||
             SelectedProfile is not { Profile: var profile })
             return;
 
         row.UpdatePreview(null);
         await _hotkeys.SetCheatAsync(row.Profile.Id, null, game.Session.Process.Id, () => { });
+        var requests = _cheatRequests.Token;
+        var pending = Task.Run(() => ProfileCheats.Preview(row.Profile, game.Definitions[row.Profile.Id], game.Memory),
+            requests);
+        _pendingCheats.Add(pending);
         try
         {
-            var preview = await Task.Run(() =>
-                ProfileCheats.Preview(row.Profile, game.Definitions[row.Profile.Id], game.Memory));
-            if (_closing || _game != game || !game.Session.IsActive)
+            var preview = await pending;
+            if (_closing || _game != game || !game.Session.IsActive || requests.IsCancellationRequested)
                 return;
 
             row.UpdatePreview(preview);
             await RegisterCheatHotkeyAsync(game, profile, row);
         }
+        catch (OperationCanceledException) when (requests.IsCancellationRequested)
+        {
+            // Detachment or Disable all may cancel a queued read.
+        }
         catch (TrainerException error)
         {
             if (_game == game && !_closing)
                 Report(error);
+        }
+        finally
+        {
+            _pendingCheats.Remove(pending);
         }
     }
 

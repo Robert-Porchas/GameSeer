@@ -11,6 +11,22 @@ public sealed record CheatPreview(ulong Address, string Value);
 
 public static class ProfileCheats
 {
+    public static CheatDefinition RequirePreview(CheatDefinition definition, CheatPreview? preview) =>
+        definition with
+        {
+            ResolveAddress = () =>
+            {
+                if (preview is null)
+                    throw new TrainerException("Preview the current value before applying this cheat.");
+
+                var address = definition.ResolveAddress();
+                if (address != preview.Address)
+                    throw new TrainerException("The resolved address changed. Preview the current value again.");
+
+                return address;
+            }
+        };
+
     public static CheatPreview Preview(CheatProfile cheat, CheatDefinition definition, IMemoryService memory)
     {
         if (cheat.Id != definition.Id)

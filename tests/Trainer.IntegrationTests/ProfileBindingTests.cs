@@ -21,6 +21,19 @@ public sealed class ProfileBindingTests
     }
 
     [Fact]
+    public void AuthorizingAnActionRequiresTheSameAddressAsItsPreview()
+    {
+        ulong address = 0x1040;
+        var action = new CheatDefinition("health", new SetValueCheat(), () => address);
+        Assert.Throws<TrainerException>(() => ProfileCheats.RequirePreview(action, null).ResolveAddress());
+
+        var authorized = ProfileCheats.RequirePreview(action, new CheatPreview(address, "72"));
+        Assert.Equal(address, authorized.ResolveAddress());
+        address = 0x1050;
+        Assert.Contains("address changed", Assert.Throws<TrainerException>(() => authorized.ResolveAddress()).Message);
+    }
+
+    [Fact]
     public void ModuleGuardIsCheckedBeforeBindingAndBeforeEachResolution()
     {
         var guard = new LayoutGuard(new([], "Fixture.exe", 16), 47);

@@ -13,21 +13,22 @@ internal sealed class CheatRow : Observable
     private string? _hotkeyError;
     private CheatPreview? _preview;
     private bool _active;
+    private bool _operationInFlight;
 
     public CheatRow(CheatProfile profile, string? hotkey, MainViewModel owner)
     {
         Profile = profile;
         _valueText = profile.Value;
         _hotkeyText = hotkey ?? "";
-        ExecuteCommand = new AsyncCommand(() => owner.ExecuteCheatAsync(this), error =>
+        ExecuteCommand = new AsyncCommand(() => RunMemoryOperationAsync(() => owner.ExecuteCheatAsync(this)), error =>
         {
             Notify(nameof(IsActive));
             Status = error.Message;
             owner.Report(error);
         },
-            () => CanWrite && owner.CanExecuteCheats);
-        PreviewCommand = new AsyncCommand(() => owner.PreviewCheatAsync(this), owner.Report,
-            () => !IsActive && owner.CanExecuteCheats);
+            () => !_operationInFlight && (CanWrite || IsActive) && owner.CanExecuteCheats);
+        PreviewCommand = new AsyncCommand(() => RunMemoryOperationAsync(() => owner.PreviewCheatAsync(this)), owner.Report,
+            () => !_operationInFlight && !IsActive && owner.CanExecuteCheats);
         SaveHotkeyCommand = new AsyncCommand(() => owner.SaveHotkeyAsync(this), owner.Report,
             () => owner.CanEditHotkeys);
     }
@@ -41,6 +42,7 @@ internal sealed class CheatRow : Observable
     public bool IsActive => _active;
     public bool CanEditValue => !_active;
     public bool CanWrite => Profile.Verified is true && _preview is not null;
+    public CheatPreview? Preview => _preview;
     public string VerificationStatus => Profile.Verified is true ? "Author verified" : "Unverified · preview only";
     public string PreviewText => _preview is { } preview
         ? $"Read {preview.Value} at 0x{preview.Address:X}"
@@ -52,6 +54,21 @@ internal sealed class CheatRow : Observable
     public string ValueText { get => _valueText; set => Set(ref _valueText, value); }
     public string HotkeyText { get => _hotkeyText; set => Set(ref _hotkeyText, value); }
     public string Status { get => _status; private set => Set(ref _status, value); }
+
+    private async Task RunMemoryOperationAsync(Func<Task> action)
+    {
+        _operationInFlight = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            _operationInFlight = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
 
     public void UpdatePreview(CheatPreview? preview)
     {
