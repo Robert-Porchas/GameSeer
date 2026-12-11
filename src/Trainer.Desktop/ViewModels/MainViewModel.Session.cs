@@ -107,7 +107,7 @@ internal sealed partial class MainViewModel
                 _shutdown.Token).ConfigureAwait(false);
             var memory = new WindowsMemoryService(session, _log);
             var definitions = ProfileCheats.Create(profile, candidate, memory);
-            return new(session, new CheatEngine(session, memory, _log), definitions, identity.FileVersion);
+            return new(session, new CheatEngine(session, memory, _log), definitions, memory, identity.FileVersion);
         }
         catch
         {
@@ -145,7 +145,10 @@ internal sealed partial class MainViewModel
         await Task.WhenAll(pendingCheats, gameCleanup);
 
         foreach (var row in Cheats)
+        {
             row.ApplyState(new(CheatState.Inactive), "");
+            row.UpdatePreview(null);
+        }
         SessionStatus = message;
         if (game is not null && !_closing)
             ShowFeedback(message, notify: true);
@@ -189,8 +192,34 @@ internal sealed partial class MainViewModel
         ShowFeedback("All persistent cheats disabled.", notify: true);
     }
 
+    public async Task PreviewCheatAsync(CheatRow row)
+    {
+        if (!CanExecuteCheats || row.IsActive || _game is not { } game || !Cheats.Contains(row) ||
+            SelectedProfile is not { Profile: var profile })
+            return;
+
+        row.UpdatePreview(null);
+        await _hotkeys.SetCheatAsync(row.Profile.Id, null, game.Session.Process.Id, () => { });
+        try
+        {
+            var preview = await Task.Run(() =>
+                ProfileCheats.Preview(row.Profile, game.Definitions[row.Profile.Id], game.Memory));
+            if (_closing || _game != game || !game.Session.IsActive)
+                return;
+
+            row.UpdatePreview(preview);
+            await RegisterCheatHotkeyAsync(game, profile, row);
+        }
+        catch (TrainerException error)
+        {
+            if (_game == game && !_closing)
+                Report(error);
+        }
+    }
+
     private sealed record AttachedGame(ProcessSession Session, CheatEngine Engine,
-        IReadOnlyDictionary<string, CheatDefinition> Definitions, string Version) : IAsyncDisposable
+        IReadOnlyDictionary<string, CheatDefinition> Definitions, WindowsMemoryService Memory, string Version)
+        : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => new(Task.WhenAll(
             Session.DisposeAsync().AsTask(), Engine.DisposeAsync().AsTask()));

@@ -59,6 +59,9 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         DetachCommand = Command(() => RunBusyAsync(() => DetachAsync("Disconnected")), () => !Busy && _game is not null);
         ReloadCommand = Command(() => RunBusyAsync(() => LoadLibraryAsync()), () => CanChangeProfile);
         ImportCommand = Command(() => RunBusyAsync(ImportProfileAsync), () => CanChangeProfile);
+        NewProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(null)), () => CanChangeProfile);
+        EditProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(SelectedProfile)),
+            () => CanChangeProfile && SelectedProfile is not null);
         ExportCommand = Command(() => RunBusyAsync(ExportProfileAsync), () => !Busy && SelectedProfile is not null);
         DisableAllCommand = Command(DisableAllAsync, () => _game is not null);
         ChooseProfileDirectoryCommand = Command(ChooseProfileDirectoryAsync, () => CanChangeProfile);
@@ -82,6 +85,8 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     public ICommand DetachCommand { get; }
     public ICommand ReloadCommand { get; }
     public ICommand ImportCommand { get; }
+    public ICommand NewProfileCommand { get; }
+    public ICommand EditProfileCommand { get; }
     public ICommand ExportCommand { get; }
     public ICommand DisableAllCommand { get; }
     public ICommand ChooseProfileDirectoryCommand { get; }
@@ -211,7 +216,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
 
     public async Task ExecuteCheatAsync(CheatRow row)
     {
-        if (!CanExecuteCheats || _game is not { } game || !Cheats.Contains(row))
+        if (!CanExecuteCheats || _game is not { } game || !row.CanWrite || !Cheats.Contains(row))
             return;
 
         var active = game.Engine.GetStatus(row.Profile.Id).State == CheatState.Active;

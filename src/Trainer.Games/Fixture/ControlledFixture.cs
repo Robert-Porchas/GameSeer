@@ -34,7 +34,7 @@ public static class ControlledFixture
             throw new TrainerException("The test target memory layout marker did not match.");
     }
 
-    internal static void ValidateField(IReadOnlyList<long> offsets, MemoryValueType type)
+    public static void ValidateField(IReadOnlyList<long> offsets, MemoryValueType type)
     {
         if (offsets.Count != 1)
             throw new TrainerException("Select one documented field in the test target data block.");

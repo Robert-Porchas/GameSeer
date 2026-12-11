@@ -1,0 +1,364 @@
+<Window x:Class="Trainer.Desktop.Views.ProfileEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}" Width="1010" Height="790" MinWidth="720" MinHeight="540"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True"
+        SnapsToDevicePixels="True" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        Background="{StaticResource CanvasBrush}" Foreground="{StaticResource ForegroundBrush}">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
+
+    <Style x:Key="EditorLabel" TargetType="Label" BasedOn="{StaticResource FieldLabel}">
+      <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+
+    <Style x:Key="EditorComboBox" TargetType="ComboBox">
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="20,16,20,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Margin="0,0,0,12">
+      <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1" />
+      <TextBlock Text="Save unverified cheats, then attach to the target and select Preview to check their values."
+                 Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <Grid Grid.Row="1">
+      <Grid.Style>
+        <Style TargetType="Grid">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsBusy}" Value="True">
+              <Setter Property="IsEnabled" Value="False" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Grid.Style>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="12" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <Border Style="{StaticResource Card}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      AutomationProperties.Name="Profile fields">
+          <StackPanel Margin="0,0,6,0">
+            <TextBlock Text="Profile" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
+
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <Label Content="Profile ID" Target="{Binding ElementName=ProfileId}" Style="{StaticResource EditorLabel}" />
+                <TextBox x:Name="ProfileId" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"
+                         IsEnabled="{Binding CanEditId}" AutomationProperties.Name="Profile ID"
+                         AutomationProperties.HelpText="Use lowercase letters, digits, and hyphens." />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <Label Content="Profile name" Target="{Binding ElementName=ProfileName}" Style="{StaticResource EditorLabel}" />
+                <TextBox x:Name="ProfileName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Profile name" />
+              </StackPanel>
+            </Grid>
+
+            <Label Content="Profile description" Target="{Binding ElementName=ProfileDescription}" Style="{StaticResource EditorLabel}" />
+            <TextBox x:Name="ProfileDescription" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Profile description"
+                     MinLines="2" MaxLines="4" TextWrapping="Wrap" AcceptsReturn="True"
+                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" />
+
+            <Label Content="Executable name" Target="{Binding ElementName=ExecutableName}" Style="{StaticResource EditorLabel}" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Browse…" Command="{Binding BrowseExecutableCommand}"
+                      Style="{StaticResource ActionButton}" Margin="8,0,0,0" AutomationProperties.Name="Browse for executable"
+                      ToolTip="Read the file version and SHA-256 fingerprint from an executable." />
+              <TextBox x:Name="ExecutableName" Text="{Binding ExecutableName, UpdateSourceTrigger=PropertyChanged}"
+                       AutomationProperties.Name="Executable name"
+                       AutomationProperties.HelpText="Include the .exe extension. Use Browse to capture the executable identity." />
+            </DockPanel>
+
+            <Label Content="File versions" Target="{Binding ElementName=FileVersions}" Style="{StaticResource EditorLabel}" />
+            <TextBox x:Name="FileVersions" Text="{Binding FileVersions, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="File versions" AutomationProperties.HelpText="Enter exact versions, one per line."
+                     TextWrapping="Wrap" AcceptsReturn="True" MaxLines="3" VerticalScrollBarVisibility="Auto" />
+
+            <Label Content="SHA-256 fingerprints (optional)" Target="{Binding ElementName=Fingerprints}" Style="{StaticResource EditorLabel}" />
+            <TextBox x:Name="Fingerprints" Text="{Binding Fingerprints, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="SHA-256 fingerprints" AutomationProperties.HelpText="Enter one exact SHA-256 digest per line."
+                     TextWrapping="Wrap" AcceptsReturn="True" MaxLines="3" VerticalScrollBarVisibility="Auto" />
+
+            <Label Content="Artwork filename (optional)" Target="{Binding ElementName=Artwork}" Style="{StaticResource EditorLabel}" />
+            <TextBox x:Name="Artwork" Text="{Binding Artwork, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Artwork filename" />
+
+            <TextBlock Text="Layout guard" Style="{StaticResource SectionTitle}" Margin="0,16,0,4"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="For module-based cheats, enter a stable address and its expected unsigned 64-bit value. Use decimal or 0x hexadecimal for offsets and values."
+                       Style="{StaticResource MutedText}" FontSize="12" />
+
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <Label Content="Guard module" Target="{Binding ElementName=GuardModule}" Style="{StaticResource EditorLabel}" />
+                <TextBox x:Name="GuardModule" Text="{Binding GuardModule, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Guard module" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <Label Content="Guard root offset" Target="{Binding ElementName=GuardOffset}" Style="{StaticResource EditorLabel}" />
+                <TextBox x:Name="GuardOffset" Text="{Binding GuardOffset, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Guard root offset" />
+              </StackPanel>
+            </Grid>
+
+            <Label Content="Guard pointer offsets (optional)" Target="{Binding ElementName=GuardOffsets}" Style="{StaticResource EditorLabel}" />
+            <TextBox x:Name="GuardOffsets" Text="{Binding GuardOffsets, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Guard pointer offsets"
+                     AutomationProperties.HelpText="Enter comma-separated offsets in traversal order. Leave blank for a direct address." />
+
+            <Label Content="Expected guard value" Target="{Binding ElementName=GuardExpected}" Style="{StaticResource EditorLabel}" />
+            <TextBox x:Name="GuardExpected" Text="{Binding GuardExpected, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Expected guard value" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <Border Grid.Column="2" Style="{StaticResource Card}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="114" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+
+          <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Cheats" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <Button Grid.Column="1" Content="_Add" Command="{Binding AddCheatCommand}"
+                    Style="{StaticResource ActionButton}" AutomationProperties.Name="Add cheat" />
+            <Button Grid.Column="2" Content="_Remove" Command="{Binding RemoveCheatCommand}"
+                    Style="{StaticResource ActionButton}" Margin="6,0,0,0" AutomationProperties.Name="Remove cheat" />
+          </Grid>
+
+          <ListBox Grid.Row="1" ItemsSource="{Binding Cheats}" SelectedItem="{Binding SelectedCheat, Mode=TwoWay}"
+                   AutomationProperties.Name="Cheats" Background="{StaticResource CanvasBrush}"
+                   Foreground="{StaticResource ForegroundBrush}" BorderBrush="{StaticResource BorderBrush}"
+                   Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemContainerStyle>
+              <Style TargetType="ListBoxItem" BasedOn="{StaticResource LibraryEntry}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+              </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                  <TextBlock Grid.Column="1" FontSize="12">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                        <Setter Property="Text" Value="Unverified" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Verified}" Value="True">
+                            <Setter Property="Text" Value="Verified" />
+                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <ScrollViewer Grid.Row="2" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Cheat fields">
+            <ScrollViewer.Style>
+              <Style TargetType="ScrollViewer">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SelectedCheat}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ScrollViewer.Style>
+
+            <StackPanel DataContext="{Binding SelectedCheat}" Margin="0,0,6,0">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Label Content="Cheat ID" Target="{Binding ElementName=CheatId}" Style="{StaticResource EditorLabel}" />
+                  <TextBox x:Name="CheatId" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"
+                           AutomationProperties.Name="Cheat ID"
+                           AutomationProperties.HelpText="Use lowercase letters, digits, and hyphens." />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Label Content="Cheat name" Target="{Binding ElementName=CheatName}" Style="{StaticResource EditorLabel}" />
+                  <TextBox x:Name="CheatName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                           AutomationProperties.Name="Cheat name" />
+                </StackPanel>
+              </Grid>
+
+              <Label Content="Cheat description" Target="{Binding ElementName=CheatDescription}" Style="{StaticResource EditorLabel}" />
+              <TextBox x:Name="CheatDescription" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                       AutomationProperties.Name="Cheat description"
+                       TextWrapping="Wrap" AcceptsReturn="True" MaxLines="3" VerticalScrollBarVisibility="Auto" />
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Label Content="Action" Target="{Binding ElementName=CheatKind}" Style="{StaticResource EditorLabel}" />
+                  <ComboBox x:Name="CheatKind" ItemsSource="{Binding DataContext.Kinds,
+                            RelativeSource={RelativeSource AncestorType=Window}}"
+                            SelectedItem="{Binding Kind, Mode=TwoWay}" Style="{StaticResource EditorComboBox}"
+                            AutomationProperties.Name="Cheat action" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Label Content="Data type" Target="{Binding ElementName=CheatType}" Style="{StaticResource EditorLabel}" />
+                  <ComboBox x:Name="CheatType" ItemsSource="{Binding DataContext.ValueTypes,
+                            RelativeSource={RelativeSource AncestorType=Window}}"
+                            SelectedItem="{Binding ValueType, Mode=TwoWay}" Style="{StaticResource EditorComboBox}"
+                            AutomationProperties.Name="Cheat data type" />
+                </StackPanel>
+              </Grid>
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Label Content="Default value" Target="{Binding ElementName=CheatValue}" Style="{StaticResource EditorLabel}" />
+                  <TextBox x:Name="CheatValue" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                           AutomationProperties.Name="Default cheat value" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Label Content="Shortcut (optional)" Target="{Binding ElementName=CheatHotkey}" Style="{StaticResource EditorLabel}" />
+                  <TextBox x:Name="CheatHotkey" Text="{Binding Hotkey, UpdateSourceTrigger=PropertyChanged}"
+                           AutomationProperties.Name="Cheat shortcut" AutomationProperties.HelpText="For example, Ctrl+F1." />
+                </StackPanel>
+              </Grid>
+
+              <StackPanel Visibility="{Binding IsFreeze, Converter={StaticResource BooleanVisibility}}">
+                <Label Content="Freeze interval (ms, optional)" Target="{Binding ElementName=FreezeInterval}"
+                       Style="{StaticResource EditorLabel}" />
+                <TextBox x:Name="FreezeInterval" Text="{Binding FreezeInterval, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Freeze interval in milliseconds"
+                         AutomationProperties.HelpText="Enter 20 through 60,000 milliseconds. Defaults to 100." />
+              </StackPanel>
+
+              <CheckBox Content="Use the bundled fixture address provider" IsChecked="{Binding UseFixture}"
+                        Margin="0,14,0,0" AutomationProperties.HelpText="Available for Trainer.TestTarget.exe." />
+              <Grid>
+                <Grid.Style>
+                  <Style TargetType="Grid">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding UseFixture}" Value="True">
+                        <Setter Property="IsEnabled" Value="False" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Grid.Style>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Label Content="Cheat module" Target="{Binding ElementName=CheatModule}" Style="{StaticResource EditorLabel}" />
+                  <TextBox x:Name="CheatModule" Text="{Binding Module, UpdateSourceTrigger=PropertyChanged}"
+                           AutomationProperties.Name="Cheat module" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Label Content="Cheat root offset" Target="{Binding ElementName=CheatOffset}" Style="{StaticResource EditorLabel}" />
+                  <TextBox x:Name="CheatOffset" Text="{Binding RootOffset, UpdateSourceTrigger=PropertyChanged}"
+                           AutomationProperties.Name="Cheat root offset" />
+                </StackPanel>
+              </Grid>
+
+              <Label Content="Cheat pointer offsets" Target="{Binding ElementName=CheatOffsets}" Style="{StaticResource EditorLabel}" />
+              <TextBox x:Name="CheatOffsets" Text="{Binding Offsets, UpdateSourceTrigger=PropertyChanged}"
+                       AutomationProperties.Name="Cheat pointer offsets"
+                       AutomationProperties.HelpText="Enter comma-separated decimal or 0x hexadecimal offsets in traversal order." />
+              <TextBlock Text="Separate offsets with commas in traversal order. Leave blank for a direct module address."
+                         Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0" />
+
+              <CheckBox Content="I verified this cheat on fresh launches" IsChecked="{Binding Verified}" Margin="0,14,0,0"
+                        AutomationProperties.HelpText="Unverified cheats are available for read-only previews." />
+            </StackPanel>
+          </ScrollViewer>
+
+          <TextBlock Grid.Row="2" Text="Add or select a cheat to edit its fields." Margin="0,12,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SelectedCheat}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Grid Grid.Row="2" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="{Binding Feedback, TargetNullValue=''}" TextWrapping="Wrap"
+                 Foreground="{StaticResource ForegroundBrush}" VerticalAlignment="Center" Margin="0,0,12,0"
+                 AutomationProperties.LiveSetting="Polite" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+        <Button Content="Cancel" IsCancel="True" MinWidth="82" Margin="0,0,8,0">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                  <Setter Property="IsEnabled" Value="False" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+        <Button Content="_Save profile" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}"
+                IsDefault="True" MinWidth="112" AutomationProperties.Name="Save profile" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

@@ -115,7 +115,7 @@ internal sealed partial class MainViewModel
 
         Task Persist() => Task.Run(() => _settings.Save(replacement));
 
-        if (_game is { Session.IsActive: true } session && _preferences.GameHotkeysEnabled)
+        if (row.CanWrite && _game is { Session.IsActive: true } session && _preferences.GameHotkeysEnabled)
             await _hotkeys.SetCheatAsync(row.Profile.Id, chord, session.Session.Process.Id,
                 () => row.ExecuteCommand.Execute(null), Persist);
         else
@@ -136,24 +136,32 @@ internal sealed partial class MainViewModel
         var conflicts = 0;
         foreach (var row in Cheats)
         {
-            row.SetHotkeyError(null);
-            if (!_preferences.GameHotkeysEnabled || EffectiveHotkey(game, row.Profile) is not { } binding)
-                continue;
-
-            try
-            {
-                await _hotkeys.SetCheatAsync(row.Profile.Id, HotkeyChord.Parse(binding), session.Session.Process.Id,
-                    () => row.ExecuteCommand.Execute(null));
-            }
-            catch (TrainerException error)
-            {
+            if (!await RegisterCheatHotkeyAsync(session, game, row))
                 conflicts++;
-                row.SetHotkeyError(error.Message);
-                _log.Write(new(Core.Abstractions.DiagnosticLevel.Warning, "hotkey.conflict", error.Message, session.Session.Process.Id));
-            }
         }
 
         if (conflicts > 0)
             Feedback = $"{conflicts} shortcut(s) could not be registered. See the cheat list.";
+    }
+
+    private async Task<bool> RegisterCheatHotkeyAsync(AttachedGame session, GameProfile game, CheatRow row)
+    {
+        row.SetHotkeyError(null);
+        if (!row.CanWrite || !_preferences.GameHotkeysEnabled ||
+            EffectiveHotkey(game, row.Profile) is not { } binding)
+            return true;
+
+        try
+        {
+            await _hotkeys.SetCheatAsync(row.Profile.Id, HotkeyChord.Parse(binding), session.Session.Process.Id,
+                () => row.ExecuteCommand.Execute(null));
+            return true;
+        }
+        catch (TrainerException error)
+        {
+            row.SetHotkeyError(error.Message);
+            _log.Write(new(Core.Abstractions.DiagnosticLevel.Warning, "hotkey.conflict", error.Message, session.Session.Process.Id));
+            return false;
+        }
     }
 }
