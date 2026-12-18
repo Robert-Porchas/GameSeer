@@ -62,6 +62,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         ImportCommand = Command(() => RunBusyAsync(ImportProfileAsync), () => CanChangeProfile);
         NewProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(null)), () => CanChangeProfile);
         EditProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(SelectedProfile)),
+        ImportCheatTableCommand = Command(() => RunBusyAsync(ImportCheatTableAsync), () => CanChangeProfile);
             () => CanChangeProfile && SelectedProfile is not null);
         ExportCommand = Command(() => RunBusyAsync(ExportProfileAsync), () => !Busy && SelectedProfile is not null);
         DisableAllCommand = Command(DisableAllAsync, () => _game is not null);
@@ -90,6 +91,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     public ICommand EditProfileCommand { get; }
     public ICommand ExportCommand { get; }
     public ICommand DisableAllCommand { get; }
+    public ICommand ImportCheatTableCommand { get; }
     public ICommand ChooseProfileDirectoryCommand { get; }
     public ICommand SaveSettingsCommand { get; }
 
