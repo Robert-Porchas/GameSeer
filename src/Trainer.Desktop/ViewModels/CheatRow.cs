@@ -12,6 +12,7 @@ internal sealed class CheatRow : Observable
     private string _status = "";
     private string? _hotkeyError;
     private CheatPreview? _preview;
+    private string? _previewError;
     private bool _active;
     private bool _operationInFlight;
 
@@ -46,7 +47,7 @@ internal sealed class CheatRow : Observable
     public string VerificationStatus => Profile.Verified is true ? "Author verified" : "Unverified · preview only";
     public string PreviewText => _preview is { } preview
         ? $"Read {preview.Value} at 0x{preview.Address:X}"
-        : "Preview the current value before applying.";
+        : _previewError ?? "Preview the current value before applying.";
     public ICommand PreviewCommand { get; }
     public ICommand ExecuteCommand { get; }
     public ICommand SaveHotkeyCommand { get; }
@@ -70,9 +71,10 @@ internal sealed class CheatRow : Observable
         }
     }
 
-    public void UpdatePreview(CheatPreview? preview)
+    public void UpdatePreview(CheatPreview? preview, string? error = null)
     {
         _preview = preview;
+        _previewError = error;
         Notify(nameof(PreviewText));
         CommandManager.InvalidateRequerySuggested();
     }
@@ -83,6 +85,7 @@ internal sealed class CheatRow : Observable
         {
             Notify(nameof(ActionLabel));
             Notify(nameof(CanEditValue));
+            CommandManager.InvalidateRequerySuggested();
         }
 
         if (result is not null)

@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using Trainer.Core.Abstractions;
 using Trainer.Core.Cheats;
 using Trainer.Core.Models;
 using Trainer.Core.Profiles;
@@ -192,38 +193,111 @@ internal sealed partial class MainViewModel
         ShowFeedback("All persistent cheats disabled.", notify: true);
     }
 
-    public Task PreviewCheatAsync(CheatRow row) =>
-        CanExecuteCheats ? RunBusyAsync(() => ReadPreviewAsync(row)) : Task.CompletedTask;
+    public Task PreviewCheatAsync(CheatRow row) => StartPreviewAsync(row);
 
-    private async Task ReadPreviewAsync(CheatRow row)
+    private Task PreviewAllAsync() => StartPreviewAsync();
+
+    private Task StartPreviewAsync(CheatRow? row = null)
     {
-        if (_closing || _disablingAll || row.IsActive || _game is not { Session.IsActive: true } game || !Cheats.Contains(row) ||
+        if (!CanExecuteCheats || _game is not { } game || (row is not null && !Cheats.Contains(row)) ||
             SelectedProfile is not { Profile: var profile })
+            return Task.CompletedTask;
+
+        var requests = _cheatRequests.Token;
+        return RunBusyAsync(() => PreviewRowsAsync(game, profile, row, requests));
+    }
+
+    private bool IsPreviewCurrent(AttachedGame game, CancellationToken requests) =>
+        !_closing && !_disablingAll && _game == game && game.Session.IsActive && !requests.IsCancellationRequested;
+
+    private async Task PreviewRowsAsync(AttachedGame game, GameProfile profile, CheatRow? selectedRow,
+        CancellationToken requests)
+    {
+        // Busy blocks new activations. Let already scheduled actions settle before checking for active freezes.
+        await Task.WhenAll(_pendingCheats.ToArray()).ConfigureAwait(
+            ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        CheatRow[] rows = selectedRow is null ? [.. Cheats] : [selectedRow];
+        var succeeded = 0;
+        var failed = 0;
+        var skipped = 0;
+        var shortcutConflicts = 0;
+        foreach (var row in rows)
+        {
+            if (!IsPreviewCurrent(game, requests))
+                return;
+
+            if (game.Engine.GetStatus(row.Profile.Id).State == CheatState.Active)
+            {
+                skipped++;
+                continue;
+            }
+
+            var read = await ReadPreviewAsync(game, row, requests);
+            if (!IsPreviewCurrent(game, requests))
+                return;
+
+            if (!read)
+            {
+                failed++;
+                continue;
+            }
+
+            succeeded++;
+            if (!await RegisterCheatHotkeyAsync(game, profile, row))
+                shortcutConflicts++;
+        }
+
+        if (!IsPreviewCurrent(game, requests))
             return;
 
+        _log.DrainTo(Diagnostics);
+        var summary = selectedRow is null
+            ? $"Preview all · {succeeded} succeeded, {failed} failed, {skipped} skipped (active)."
+            : skipped == 0 ? $"{selectedRow.Name} · {selectedRow.PreviewText}" : $"{selectedRow.Name} is active.";
+        if (shortcutConflicts > 0)
+            summary += " See the cheat list for shortcut registration errors.";
+
+        ShowFeedback(summary, notify: false);
+    }
+
+    private async Task<bool> ReadPreviewAsync(AttachedGame game, CheatRow row, CancellationToken requests)
+    {
         row.UpdatePreview(null);
+        row.SetHotkeyError(null);
         await _hotkeys.SetCheatAsync(row.Profile.Id, null, game.Session.Process.Id, () => { });
-        var requests = _cheatRequests.Token;
-        var pending = Task.Run(() => ProfileCheats.Preview(row.Profile, game.Definitions[row.Profile.Id], game.Memory),
-            requests);
+        if (!IsPreviewCurrent(game, requests))
+            return false;
+
+        var pending = Task.Run(() =>
+        {
+            requests.ThrowIfCancellationRequested();
+            game.Session.Ended.ThrowIfCancellationRequested();
+            return ProfileCheats.Preview(row.Profile, game.Definitions[row.Profile.Id], game.Memory);
+        }, requests);
         _pendingCheats.Add(pending);
         try
         {
             var preview = await pending;
-            if (_closing || _game != game || !game.Session.IsActive || requests.IsCancellationRequested)
-                return;
+            if (!IsPreviewCurrent(game, requests))
+                return false;
 
             row.UpdatePreview(preview);
-            await RegisterCheatHotkeyAsync(game, profile, row);
+            return true;
         }
-        catch (OperationCanceledException) when (requests.IsCancellationRequested)
+        catch (OperationCanceledException) when (!IsPreviewCurrent(game, requests))
         {
-            // Detachment or Disable all may cancel a queued read.
+            return false;
         }
         catch (TrainerException error)
         {
-            if (_game == game && !_closing)
-                Report(error);
+            if (IsPreviewCurrent(game, requests))
+            {
+                row.UpdatePreview(null, $"Preview failed. {error.Message} Check the memory layout, then try Preview again.");
+                _log.Write(new(DiagnosticLevel.Warning, "cheat.preview.failed",
+                    $"{row.Profile.Id}: {error.Message}", game.Session.Process.Id));
+            }
+
+            return false;
         }
         finally
         {

@@ -162,8 +162,12 @@
                     </StackPanel>
                   </Border>
 
-                  <TextBlock Text="Cheats" Style="{StaticResource SectionTitle}" Margin="0,0,0,9"
-                             AutomationProperties.HeadingLevel="Level3" />
+                  <DockPanel Margin="0,0,0,9">
+                    <Button DockPanel.Dock="Right" Content="Preview all" Command="{Binding PreviewAllCommand}"
+                            Style="{StaticResource ActionButton}" />
+                    <TextBlock Text="Cheats" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"
+                               AutomationProperties.HeadingLevel="Level3" />
+                  </DockPanel>
                   <ItemsControl ItemsSource="{Binding Cheats}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
