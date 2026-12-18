@@ -155,7 +155,9 @@
                         <Button Content="_Attach" Command="{Binding AttachCommand}" Style="{StaticResource PrimaryButton}"
                                 MinWidth="76" Margin="0,0,8,0" />
                         <Button Content="_Detach" Command="{Binding DetachCommand}" Style="{StaticResource ActionButton}"
-                                MinWidth="76" />
+                                MinWidth="76" Margin="0,0,8,0" />
+                        <Button Content="Check game update" Command="{Binding CheckGameUpdateCommand}"
+                                Style="{StaticResource ActionButton}" />
                       </WrapPanel>
                     </StackPanel>
                   </Border>

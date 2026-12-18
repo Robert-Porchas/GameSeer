@@ -1,0 +1,64 @@
+<Window x:Class="Trainer.Desktop.Views.GameUpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Check game update" Width="780" Height="670" MinWidth="560" MinHeight="430"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        Background="{StaticResource CanvasBrush}" Foreground="{StaticResource ForegroundBrush}">
+  <Grid Margin="20,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Margin="0,0,0,12">
+      <TextBlock Text="Game update report" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1" />
+      <TextBlock Text="{Binding ProfileName}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="0,0,6,0">
+        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="{Binding BuildStatus}" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{Binding Process}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+            <Label Content="{Binding VersionStatus}" Style="{StaticResource FieldLabel}"
+                   Target="{Binding ElementName=ObservedVersion}" Margin="0,12,0,0" />
+            <TextBox x:Name="ObservedVersion" Text="{Binding Version, Mode=OneWay}" IsReadOnly="True"
+                     TextWrapping="Wrap" AutomationProperties.Name="Observed file version" />
+            <Label Content="{Binding FingerprintStatus}" Style="{StaticResource FieldLabel}"
+                   Target="{Binding ElementName=ObservedFingerprint}" Margin="0,12,0,0" />
+            <TextBox x:Name="ObservedFingerprint" Text="{Binding Fingerprint, Mode=OneWay}" IsReadOnly="True"
+                     TextWrapping="Wrap" AutomationProperties.Name="Observed SHA-256" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Text="Stored cheat reads" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{Binding GuardStatus}" Style="{StaticResource MutedText}" Margin="0,4,0,8" />
+            <ItemsControl ItemsSource="{Binding Cheats}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                 ToolTip="{Binding Id}" />
+                      <TextBlock Text="{Binding Result}" Style="{StaticResource MutedText}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Create update draft" Click="CreateDraft_Click" Style="{StaticResource PrimaryButton}" />
+      <Button Content="Close" IsCancel="True" Style="{StaticResource ActionButton}" Margin="8,0,0,0" />
+    </StackPanel>
+  </Grid>
+</Window>

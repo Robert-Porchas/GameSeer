@@ -57,6 +57,8 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
 
         AttachCommand = Command(() => RunBusyAsync(AttachAsync),
             () => CanChangeProfile && SelectedProfile is not null && SelectedProcess is not null);
+        CheckGameUpdateCommand = Command(() => RunBusyAsync(CheckGameUpdateAsync),
+            () => CanChangeProfile && SelectedProfile is not null && SelectedProcess is not null);
         DetachCommand = Command(() => RunBusyAsync(() => DetachAsync("Disconnected")), () => !Busy && _game is not null);
         ReloadCommand = Command(() => RunBusyAsync(() => LoadLibraryAsync()), () => CanChangeProfile);
         ImportCommand = Command(() => RunBusyAsync(ImportProfileAsync), () => CanChangeProfile);
@@ -85,6 +87,7 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
 
     public ICommand AttachCommand { get; }
     public ICommand DetachCommand { get; }
+    public ICommand CheckGameUpdateCommand { get; }
     public ICommand ReloadCommand { get; }
     public ICommand ImportCommand { get; }
     public ICommand NewProfileCommand { get; }
