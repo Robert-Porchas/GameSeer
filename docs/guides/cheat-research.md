@@ -49,9 +49,11 @@ A module-based profile needs an independently verified layout guard. Use a stabl
 
 ## 5. Save, preview, and verify
 
+If your Cheat Engine table already has a supported module-relative entry, choose **Import Cheat Engine table** to fill in its address and type. Review the imported row, capture the executable build, and supply the verified guard. Continue below with a draft you can preview. [Table import steps](profile-authoring.md#import-a-cheat-engine-table).
+
 1. In GameSeer, choose **New profile**. Use **Edit profile** for an existing user profile or **Copy profile** to make an editable copy of a bundled one. Choose a unique profile ID for a new profile or copy.
 2. Fill in the executable identity and guard. Add one cheat. Choose **Set** and the observed type, enter a modest default value, and supply the module, root offset, and ordered pointer offsets. Leave the optional shortcut blank during research. For the fixture exercise, choose **Use the bundled fixture address provider** and enter the single gold offset `20`.
-3. Leave **I verified this cheat on fresh launches** unchecked and select **Save profile**. Select the profile and running PID, click **Attach**, then click **Preview** on the cheat. Preview reads the resolved value. Compare it with the target, change the value using normal controls, and preview again. Repeat on at least two fresh process launches.
+3. Leave **I verified this cheat on fresh launches** unchecked and select **Save profile**. Select the profile and running PID, click **Attach**, then click **Preview** on the cheat or **Preview all** to read every inactive row. Compare the reading with the target, change the value using normal controls, and preview again. Repeat on at least two fresh process launches.
 4. Once the readings match, detach, select **Edit profile**, check **I verified this cheat on fresh launches**, and save. Reattach and preview the row again. A successful preview is required for writes on every attachment, even when the row is marked **Author verified**.
 5. Confirm the live reading and select **Apply** once. Observe the intended change and check a related field for unintended effects. Repeat on a fresh launch and record both results. Add a unique shortcut or a freeze after the one-time action is verified.
 
@@ -83,6 +85,6 @@ The following object belongs inside the `cheats` array of a profile for `Trainer
 | Null pointer or failed read | Play to a state where the value exists. Recheck traversal order, signed offsets, and whether the addresses still resolve after a restart. |
 | The resolved address changed | Preview the row again. The action or freeze stopped when the address differed from the preview. |
 | Preview differs from the target | Recheck the type and signedness, field identity, and how the UI rounds or caches values. Keep the row unverified until it agrees. |
-| **Apply** is disabled | Check the row's verification marker and complete a successful **Preview** after attaching. |
+| **Apply** is disabled | Check the row's verification marker and complete a successful individual or batch preview after attaching. |
 
-After a game update, record its new version and fingerprint and keep the older profile evidence. Recheck the module paths, guard, type, and behavior from a draft before adding the build to any compatibility list. If the updated build needs different addressing, use a separate profile revision with its own supported builds. Treat a matching version string with a different fingerprint as a distinct build. [Profile compatibility and updates](profile-authoring.md#validate-after-a-target-update).
+After a game update, select the old profile and the new running process, then choose **Check game update** while detached. Record the observed identity and compare the guard and address results with your earlier evidence. Use **Create update draft** to prepare a profile for the new build and repeat your read-only verification across fresh launches. Treat a matching version string with a different fingerprint as a distinct build. [Profile compatibility and updates](profile-authoring.md#validate-after-a-target-update).

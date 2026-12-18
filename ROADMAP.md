@@ -120,7 +120,7 @@ Portable tests validate the bundled profile and the native fixture test uses its
 - [x] Produce a portable distribution or installer and document installation and updates.
 - [x] Document versioning and update the changelog. Verify the published ZIP contents.
 - [x] Launch and exercise the framework-dependent and self-contained Windows packages.
-- [ ] Observe the hosted CI run.
+- [x] Observe the hosted CI run.
 
 **Acceptance** · The repository has a functional Windows CI definition, the release commands can generate a distributable app on Windows, and remaining packaging limitations are recorded.
 
@@ -140,7 +140,7 @@ Portable tests validate the bundled profile and the native fixture test uses its
 - [x] Reproduce the hosted formatting diagnostics from a clean CRLF checkout.
 - [x] Enforce LF for tracked text and verify that renormalization changes zero existing files.
 - [x] Verify formatting, Release build, tests, and both Windows ZIP variants with the original quality gates.
-- [ ] Observe a hosted run of the correction after an authorized push.
+- [x] Observe a hosted run of the correction after an authorized push.
 
 ## Phase 12 · Reliability
 
@@ -162,3 +162,13 @@ Portable tests validate the bundled profile and the native fixture test uses its
 
 - [x] Document read-only value and pointer research, executable identity, and the first profile workflow.
 - [x] Provide profile and cheat templates, a worksheet, and troubleshooting and update steps.
+
+## Phase 15 · Profile workflow
+
+1. [x] Import supported numeric `.CT` entries into the profile editor as unverified drafts and report skipped entries.
+2. [x] Check the exact running build, layout guard, and stored cheat values with read-only process access. Offer a separate update draft.
+3. [x] Add **Preview all** for the attached session with per-cheat readings and a batch summary.
+4. [x] Update the existing authoring and first-cheat research guides.
+5. [x] Verify the complete workflow on the controlled Windows target and record the results.
+
+**Acceptance** · Table imports and update drafts use validated profile storage. Preview all leaves target values unchanged, skips active freezes, and enables writes only for successfully previewed author-verified cheats in the current session.

@@ -17,7 +17,7 @@ Check that the Win32 and fixture tests were discovered and executed. On Linux, t
 
 1. Extract the ZIP. Launch `GameSeer/GameSeer.exe` and `TestTarget/Trainer.TestTarget.exe`. Confirm the library shows **GameSeer Test Target** and detects its PID.
 2. Select that PID and attach. Check that the game reports version `1.0.0.0` and a validated layout.
-3. Turn off **Auto-step** in the fixture. Select **Preview** for **Set gold**. Change the gold value field in GameSeer to `321` and apply it. Verify the fixture shows gold `321`.
+3. Turn off **Auto-step** in the fixture. Select **Preview all** and check that all four rows succeed and the displayed gold is unchanged. Change the gold value field in GameSeer to `321` and apply it. Verify the fixture shows gold `321`.
 4. Select **Preview** for **Add experience**. Bring the fixture to the foreground and press `Ctrl+F3`. Check one configured experience increment.
 5. Select **Preview** for **Freeze health**, then toggle the freeze on in GameSeer, step the fixture, and confirm health returns to the configured value. Toggle the freeze off with `Ctrl+F1` while the fixture is focused. Step it again and confirm health decreases.
 6. Change the gold shortcut to `Ctrl+F6` and save. With the fixture focused, confirm `Ctrl+F6` activates the action. Check that a duplicate profile shortcut produces a clear conflict and preserves the current shortcut.

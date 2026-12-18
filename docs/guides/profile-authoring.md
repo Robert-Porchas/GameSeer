@@ -8,7 +8,9 @@ Choose **New profile** in the library while detached. Select **Edit profile** to
 
 Use **Browse** next to **Executable name** to capture the exact file version and SHA-256 fingerprint. Enter one version or fingerprint per line when you have tested multiple builds with the same layout. The editor accepts decimal or `0x` hexadecimal addresses and signed pointer offsets such as `-0x8`. Use comma-separated offsets in traversal order.
 
-Save a draft, attach to the matching process, and click **Preview** in its cheat row. The preview checks the layout, resolves the address, and reads the current typed value. An unverified row can be previewed. Once you have verified it across fresh launches, detach and check **I verified this cheat on fresh launches** in the editor. After the next attachment, preview that row again to enable its actions and game shortcut. The preview is a snapshot. Each action and freeze tick repeats the layout check and verifies the address still matches the preview. If the address moves, preview it again before writing.
+Save a draft and attach to the matching process. Click **Preview** in a cheat row or **Preview all** above the cheat list. Both check the layout, resolve addresses, and read the current typed values, including for unverified rows. **Preview all** skips running freezes and reports how many rows succeeded, failed, or were skipped. Each row shows its value and address or its read error.
+
+Once you have verified a cheat across fresh launches, detach and check **I verified this cheat on fresh launches** in the editor. After each attachment, preview the verified row individually or as part of a batch to enable its actions and game shortcut for that session. The preview is a snapshot. Each action and freeze tick repeats the layout check and verifies the address still matches the preview. If the address moves, preview it again before writing.
 
 The optional per-cheat `verified` field represents the author's attestation. A missing flag or `false` leaves a cheat in preview-only mode. Editing its address, type, value, or action in the editor clears the flag. Editing the profile's executable identity or guard clears every flag. Use the [research guide](cheat-research.md) and [worksheet](../examples/cheat-research-worksheet.md) to record your evidence.
 
@@ -61,6 +63,17 @@ Save the finished profile as UTF-8 JSON with `schemaVersion` set to `1`. The loa
 - For optional artwork, set `artwork` to a local image filename such as `cover.png`. Place that file next to the loaded profile. Import and export transfer JSON, so copy the image separately.
 - Select **Diagnostics** to see profile load errors. Attach to the selected process to check build compatibility and layout. Run each cheat with a known starting value and observe the intended field and nearby related values.
 
+## Import a Cheat Engine table
+
+1. While detached, select **Import Cheat Engine table** in the library and open your `.CT` file. GameSeer opens supported entries in a new, unsaved profile. Read the skip reasons in the editor.
+2. Enter a unique profile ID and a display name for the game. Use **Browse** to select the exact game executable and capture its version and SHA-256. Fill in an independently verified [layout guard](#specify-and-guard-an-address).
+3. Check each imported address and data type. The draft starts with unverified **Set** actions and a placeholder value of `0`. Enter your intended value and choose **Set**, **Increment**, or **Freeze**. Add a shortcut if needed. Save the draft after checking the imported details.
+4. Launch the game, select its profile and process, and click **Attach**, then **Preview all**. Compare the reads with the values you observed through gameplay. Repeat across fresh game launches before attesting to individual cheats in the editor. Preview again after attaching with the saved verification flags.
+
+The importer supports the **Byte**, **2 Bytes**, **4 Bytes**, **8 Bytes**, **Float**, and **Double** entries whose addresses start with a literal `.exe` or `.dll` module name. For example, `"ExampleGame.exe"+1A2B` specifies the hexadecimal root offset `0x1A2B`. Integer entries follow the table's signed display setting. Confirm the actual data type and signedness during review. The importer converts the stored pointer offset order to GameSeer's traversal order. Check the resulting path against your observations. [Cheat Engine address syntax](https://wiki.cheatengine.org/index.php?title=CEAddressString).
+
+Scripts, code entries, raw addresses, symbolic or computed addresses, and unsupported data types are skipped. Table shortcuts and activation state are ignored. Imports accept up to 4 MiB and carry over up to 128 supported entries. For the bundled test target's process-specific descriptor, use **Copy profile** and the [fixture address provider](controlled-target.md).
+
 ## Observe the controlled fixture with Cheat Engine
 
 This exercise uses the repository-owned fixture and Cheat Engine as an observer. Change values using the fixture window or a GameSeer action. [Cheat Engine process picker](https://wiki.cheatengine.org/index.php?title=Help_File%3ASelect_Process) and [manual address list](https://wiki.cheatengine.org/index.php?title=Help_File%3AAddressCheat_List).
@@ -73,7 +86,11 @@ This exercise uses the repository-owned fixture and Cheat Engine as an observer.
 
 ## Validate after a target update
 
-Record the original compatible versions and hashes before testing an updated build. Confirm the old profile refuses the updated build when its version is unlisted. If the file version is unchanged, use the original build's fingerprint to verify that the updated executable is rejected before qualifying it. Re-check the layout guard, field types, paths, and observed values on the new build in at least two separate launches. Start from a known state, apply each action, observe the intended and nearby fields, and verify that a freeze stops on toggle, disable-all, and target exit. Add the version and optional fingerprint only after the new build passes these checks. Provide a separately tested profile revision if the layouts differ. Keep compatibility claims tied to the recorded evidence.
+1. Run the updated game. While detached, select the current profile and running PID, then choose **Check game update**.
+2. Compare the observed file version and SHA-256 against the profile allowlists in the report. Distinct builds can share a version string. A profile without a fingerprint allowlist cannot detect that difference by version alone.
+3. Review the layout result and the read for each stored cheat. A failed layout check skips cheat reads. A successful read shows that the address was readable at that moment. Compare the value with the game during verification to confirm it is the intended field.
+4. Choose **Create update draft** to open a separate profile with the observed build's exact version and fingerprint. The editor copies the guard and addresses for review and marks every cheat unverified. Fix any outdated details and save only when the draft is ready to test. The original profile stays available for its supported builds.
+5. Recheck the guard, paths, types, and observed values on the new build in at least two separate launches. Use **Preview all** after each attachment. Once a cheat is verified, start from a known state, apply it, and observe the intended and nearby fields. For a freeze, verify that toggling it off, disabling all cheats, and exiting the game each stop it. Record the results in the [worksheet](../examples/cheat-research-worksheet.md).
 
 Run the controlled native test suite on a Windows x64 host that permits local application builds.
 
