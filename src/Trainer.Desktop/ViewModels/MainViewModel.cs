@@ -62,9 +62,9 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
         DetachCommand = Command(() => RunBusyAsync(() => DetachAsync("Disconnected")), () => !Busy && _game is not null);
         ReloadCommand = Command(() => RunBusyAsync(() => LoadLibraryAsync()), () => CanChangeProfile);
         ImportCommand = Command(() => RunBusyAsync(ImportProfileAsync), () => CanChangeProfile);
+        ImportCheatTableCommand = Command(() => RunBusyAsync(ImportCheatTableAsync), () => CanChangeProfile);
         NewProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(null)), () => CanChangeProfile);
         EditProfileCommand = Command(() => RunBusyAsync(() => EditProfileAsync(SelectedProfile)),
-        ImportCheatTableCommand = Command(() => RunBusyAsync(ImportCheatTableAsync), () => CanChangeProfile);
             () => CanChangeProfile && SelectedProfile is not null);
         ExportCommand = Command(() => RunBusyAsync(ExportProfileAsync), () => !Busy && SelectedProfile is not null);
         DisableAllCommand = Command(DisableAllAsync, () => _game is not null);
@@ -86,15 +86,15 @@ internal sealed partial class MainViewModel : Observable, IAsyncDisposable
     public ObservableCollection<string> ProfileErrors { get; } = [];
 
     public ICommand AttachCommand { get; }
-    public ICommand DetachCommand { get; }
     public ICommand CheckGameUpdateCommand { get; }
+    public ICommand DetachCommand { get; }
     public ICommand ReloadCommand { get; }
     public ICommand ImportCommand { get; }
+    public ICommand ImportCheatTableCommand { get; }
     public ICommand NewProfileCommand { get; }
     public ICommand EditProfileCommand { get; }
     public ICommand ExportCommand { get; }
     public ICommand DisableAllCommand { get; }
-    public ICommand ImportCheatTableCommand { get; }
     public ICommand ChooseProfileDirectoryCommand { get; }
     public ICommand SaveSettingsCommand { get; }
 
