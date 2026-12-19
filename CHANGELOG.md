@@ -7,6 +7,9 @@
 - Create and edit user profiles in the desktop editor. Browse to capture executable version and SHA-256, and enter module-relative and pointer addresses in decimal or hexadecimal.
 - Preview live values before enabling writes. Explicitly unverified and legacy cheats remain preview-only until the author verifies them.
 - Added a beginner research guide and worksheet for authorized offline targets.
+- Import supported Cheat Engine table entries as editable, unverified profile drafts.
+- Check a running game's build, layout guard, and stored cheat addresses with a read-only report. Create a separate draft for the observed build.
+- Preview all inactive cheats in an attached session with a read summary and per-row feedback.
 
 ## 0.1.0
 

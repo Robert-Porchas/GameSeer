@@ -27,13 +27,15 @@ internal sealed class ProfileEditorViewModel : Observable
     private string _feedback = "";
 
     public ProfileEditorViewModel(GameProfile? original, bool editExisting, Func<GameProfile, LoadedProfile> persist,
-        CancellationToken shutdown)
+        CancellationToken shutdown, string? initialId = null, string? draftNotes = null)
     {
         _persist = persist;
         _shutdown = shutdown;
-        Title = editExisting ? "Edit profile" : original is null ? "New profile" : "Copy profile";
+        Title = editExisting ? "Edit profile" : original is { Id.Length: > 0 } ? "Copy profile" : "New profile";
         CanEditId = !editExisting;
-        Id = editExisting ? original!.Id : original is null ? "" : $"{original.Id[..Math.Min(original.Id.Length, 59)].TrimEnd('-')}-copy";
+        Id = editExisting ? original!.Id : initialId ??
+            (original is { Id.Length: > 0 } ? $"{original.Id[..Math.Min(original.Id.Length, 59)].TrimEnd('-')}-copy" : "");
+        DraftNotes = draftNotes ?? "";
         Name = original?.Name ?? "";
         Description = original?.Description ?? "";
         Artwork = original?.Artwork ?? "";
@@ -61,6 +63,7 @@ internal sealed class ProfileEditorViewModel : Observable
     }
 
     public string Title { get; }
+    public string DraftNotes { get; }
     public bool CanEditId { get; }
     public string Id { get; set; }
     public string Name { get; set; }

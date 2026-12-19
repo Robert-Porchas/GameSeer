@@ -69,12 +69,23 @@ internal sealed partial class MainViewModel
         await RefreshProcessesAsync();
     }
 
-    private async Task EditProfileAsync(LoadedProfile? original)
+    private Task EditProfileAsync(LoadedProfile? original)
     {
         var store = Store();
         var canEdit = original is not null && store.IsEditable(original);
         var model = new ProfileEditorViewModel(original?.Profile, canEdit,
             profile => canEdit ? store.Update(original!, profile) : store.Create(profile), _shutdown.Token);
+        return ShowProfileEditorAsync(model);
+    }
+
+    private Task ShowNewProfileEditorAsync(GameProfile seed, string? initialId = null, string? message = null) =>
+        ShowProfileEditorAsync(new ProfileEditorViewModel(seed, false, Store().Create, _shutdown.Token, initialId, message));
+
+    private async Task ShowProfileEditorAsync(ProfileEditorViewModel model)
+    {
+        if (_closing)
+            return;
+
         var editor = new ProfileEditorWindow(model) { Owner = Application.Current.MainWindow };
         using var closeOnShutdown = _shutdown.Token.Register(() => _dispatcher.BeginInvoke(editor.RequestClose));
         if (editor.ShowDialog() != true || editor.Result is not { } saved || _closing)
@@ -94,6 +105,42 @@ internal sealed partial class MainViewModel
         var result = await Task.Run(() => store.Import(dialog.FileName));
         await LoadLibraryAsync(result.Profile.Id);
         Feedback = $"Imported {result.Profile.Name}.";
+    }
+
+    private async Task ImportCheatTableAsync()
+    {
+        var dialog = new OpenFileDialog { Filter = "Cheat Engine tables (*.ct)|*.ct", Title = "Import Cheat Engine table" };
+        if (dialog.ShowDialog(Application.Current.MainWindow) != true || _closing)
+            return;
+
+        var result = await Task.Run(() => CheatEngineTableImporter.Read(dialog.FileName, _shutdown.Token), _shutdown.Token);
+        if (_closing)
+            return;
+
+        const int displayedReasons = 6;
+        var reasons = string.Join(Environment.NewLine, result.Skipped.Take(displayedReasons));
+        if (result.Skipped.Count > displayedReasons)
+            reasons += $"{Environment.NewLine}Additional skip reasons: {result.Skipped.Count - displayedReasons}.";
+
+        if (result.Cheats.Count == 0)
+        {
+            Feedback = result.Skipped.Count == 0 ? "This table contains no supported cheat entries." :
+                $"This table contains no supported cheat entries.{Environment.NewLine}{reasons}";
+            return;
+        }
+
+        var executables = result.Cheats.Select(cheat => cheat.Address.Module).OfType<string>()
+            .Where(module => module.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+        var fileName = Path.GetFileNameWithoutExtension(dialog.FileName);
+        var name = fileName.Length <= 128 ? fileName : fileName[..(char.IsHighSurrogate(fileName[127]) ? 127 : 128)];
+        var seed = new GameProfile(1, "", name, "", executables.Length == 1 ? executables[0] : "",
+            new CompatibilityProfile([]), result.Cheats);
+        var notes = $"Imported {result.Cheats.Count} unverified entries. Set the executable build, layout guard, and action values before saving.";
+        if (result.Skipped.Count > 0)
+            notes += $"{Environment.NewLine}Skipped entries and reasons{Environment.NewLine}{reasons}";
+
+        await ShowNewProfileEditorAsync(seed, message: notes);
     }
 
     private async Task ExportProfileAsync()

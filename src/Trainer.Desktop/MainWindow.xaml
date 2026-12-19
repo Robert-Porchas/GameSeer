@@ -52,6 +52,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <TextBlock Text="Library" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
           <StackPanel Grid.Row="1" Margin="0,14,0,12">
@@ -88,6 +89,8 @@
                     Margin="0,0,6,0" />
             <Button Content="{Binding ProfileEditorLabel}" Command="{Binding EditProfileCommand}" Style="{StaticResource ActionButton}" />
           </UniformGrid>
+          <Button Grid.Row="6" Content="Import Cheat Engine table" Command="{Binding ImportCheatTableCommand}"
+                  Style="{StaticResource ActionButton}" Margin="0,6,0,0" />
         </Grid>
       </Border>
 
@@ -152,13 +155,19 @@
                         <Button Content="_Attach" Command="{Binding AttachCommand}" Style="{StaticResource PrimaryButton}"
                                 MinWidth="76" Margin="0,0,8,0" />
                         <Button Content="_Detach" Command="{Binding DetachCommand}" Style="{StaticResource ActionButton}"
-                                MinWidth="76" />
+                                MinWidth="76" Margin="0,0,8,0" />
+                        <Button Content="Check game update" Command="{Binding CheckGameUpdateCommand}"
+                                Style="{StaticResource ActionButton}" />
                       </WrapPanel>
                     </StackPanel>
                   </Border>
 
-                  <TextBlock Text="Cheats" Style="{StaticResource SectionTitle}" Margin="0,0,0,9"
-                             AutomationProperties.HeadingLevel="Level3" />
+                  <DockPanel Margin="0,0,0,9">
+                    <Button DockPanel.Dock="Right" Content="Preview all" Command="{Binding PreviewAllCommand}"
+                            Style="{StaticResource ActionButton}" />
+                    <TextBlock Text="Cheats" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"
+                               AutomationProperties.HeadingLevel="Level3" />
+                  </DockPanel>
                   <ItemsControl ItemsSource="{Binding Cheats}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
